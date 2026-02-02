@@ -1,0 +1,458 @@
+
+import React, { useState, useEffect, useMemo } from 'react';
+import { Security } from './Plantilla/Seguridad';
+import { Shell } from './Plantilla/Shell';
+import { 
+  Plus, 
+  Search, 
+  Edit3, 
+  Trash2, 
+  ChevronRight, 
+  BookOpen,
+  Loader2,
+  Sparkles,
+  BarChart,
+  X,
+  LayoutGrid,
+  List,
+  Check,
+  Filter
+} from 'lucide-react';
+import { askGemini } from './Plantilla/Parameters';
+
+// --- TYPES ---
+type Dificultad = 'Bajo' | 'Medio' | 'Alto';
+type ViewMode = 'grid' | 'list';
+
+interface Ejercicio {
+  id: string;
+  sector: string;
+  titulo: string;
+  herramienta: string;
+  enunciado: string;
+  objetivos: string;
+  metodologia: string;
+  dificultad: Dificultad;
+  timestamp: number;
+}
+
+const INITIAL_SECTORES = ['Todos', 'Común', 'Dirección', 'Marketing', 'Educación', 'Legal', 'Gestión'];
+
+const DIFICULTAD_PESO: Record<Dificultad, number> = {
+  'Bajo': 1,
+  'Medio': 2,
+  'Alto': 3
+};
+
+// --- BASE DE DATOS MAESTRA REVISADA (49 RETOS) ---
+const INITIAL_DATA: Ejercicio[] = [
+  // --- DIRECCIÓN ---
+  { id: 'DIR-1', sector: 'Dirección', titulo: 'Radar de Tendencias 2026', herramienta: 'Perplexity / Gemini', enunciado: 'La dirección necesita anticiparse al futuro. Tu misión es analizar informes de grandes consultoras y sintetizar los datos para identificar qué cambios tecnológicos o de mercado podrían amenazar el modelo de negocio actual en los próximos 2 años.', objetivos: 'Detectar oportunidades de inversión y riesgos futuros.', metodologia: 'Comparativa de informes y detección de señales de cambio.', dificultad: 'Alto', timestamp: Date.now() + 100 },
+  { id: 'DIR-2', sector: 'Dirección', titulo: 'Expansión Internacional', herramienta: 'NoteBookLM / ChatGPT', enunciado: 'Planeamos abrir mercado en Asia y hay dudas sobre logística y leyes. Carga documentación sobre el mercado objetivo y regulaciones locales para simular escenarios: ¿qué problemas de aduanas o culturales podríamos enfrentar?', objetivos: 'Evaluar la viabilidad y riesgos de entrar en un nuevo país.', metodologia: 'Simulación de escenarios y análisis de barreras de entrada.', dificultad: 'Medio', timestamp: Date.now() + 99 },
+  { id: 'DIR-3', sector: 'Dirección', titulo: 'Recursos Humanos sin Sesgos', herramienta: 'Guardarrailes / Gemini', enunciado: 'Vamos a usar IA para filtrar currículums. Diseña un protocolo o "instrucción maestra" que asegure que la IA no discrimine por género, edad o procedencia, garantizando una selección justa y transparente.', objetivos: 'Evitar discriminación automática y proteger la reputación.', metodologia: 'Creación de reglas éticas y validación de equidad.', dificultad: 'Alto', timestamp: Date.now() + 98 },
+  { id: 'DIR-4', sector: 'Dirección', titulo: 'Auditoría Legal IA (Compliance)', herramienta: 'Gemini', enunciado: 'Con la nueva Ley de IA europea, debemos revisar nuestras herramientas. Utiliza la IA para cruzar nuestros procesos internos con los requisitos de la ley y detecta qué puntos estamos incumpliendo actualmente.', objetivos: 'Evitar multas y asegurar el cumplimiento legal.', metodologia: 'Comparativa normativa y detección de infracciones.', dificultad: 'Alto', timestamp: Date.now() + 97 },
+  { id: 'DIR-N1', sector: 'Dirección', titulo: 'Investigación de Mercados', herramienta: 'Perplexity / Gemini', enunciado: 'Queremos lanzar un nuevo producto pero no sabemos dónde encaja. Recopila datos de internet, informes y opiniones de clientes de la competencia para encontrar un hueco en el mercado (nicho) que nadie esté atendiendo bien.', objetivos: 'Encontrar oportunidades de negocio no explotadas.', metodologia: 'Investigación de mercado y análisis de competencia.', dificultad: 'Bajo', timestamp: Date.now() + 96 },
+  { id: 'DIR-N2', sector: 'Dirección', titulo: 'Simulacro de Crisis', herramienta: 'ChatGPT / NoteBookLM', enunciado: 'Imagina que se han filtrado datos de clientes. Usa la IA para simular esta crisis en tiempo real: genera las preguntas difíciles que haría la prensa y redacta los comunicados para calmar a clientes y empleados.', objetivos: 'Entrenar la capacidad de reacción ante desastres.', metodologia: 'Juego de rol (Roleplay) y gestión de comunicación.', dificultad: 'Medio', timestamp: Date.now() + 95 },
+
+  // --- MARKETING ---
+  { id: 'MKT-1', sector: 'Marketing', titulo: 'Espionaje Ético de Competencia', herramienta: 'Perplexity', enunciado: 'Hemos perdido clientes frente a un competidor. Investiga a fondo su estrategia: ¿qué precios tienen? ¿cómo venden? ¿qué fallos tienen sus productos que nosotros podamos aprovechar?', objetivos: 'Descubrir debilidades del rival para ganar cuota.', metodologia: 'Benchmarking digital y análisis de ofertas.', dificultad: 'Bajo', timestamp: Date.now() + 90 },
+  { id: 'MKT-2', sector: 'Marketing', titulo: 'Campaña Hiper-Personalizada', herramienta: 'ChatGPT / NoteBookLM', enunciado: 'Tenemos un producto que sirve para tres públicos muy distintos: jóvenes, directivos y pymes. Crea una campaña donde el mensaje, el tono y los argumentos cambien totalmente para adaptarse a cada uno de ellos.', objetivos: 'Aumentar ventas hablando el idioma del cliente.', metodologia: 'Segmentación de audiencia y adaptación de mensajes.', dificultad: 'Medio', timestamp: Date.now() + 89 },
+  { id: 'MKT-3', sector: 'Marketing', titulo: 'Detector de Quejas en Redes', herramienta: 'Gemini', enunciado: 'Nuestra última campaña ha generado mucho ruido. Procesa cientos de comentarios de redes sociales para detectar qué es exactamente lo que molesta a los usuarios y qué es lo que les gusta.', objetivos: 'Entender la reputación real de la marca.', metodologia: 'Análisis de sentimiento y clasificación de textos.', dificultad: 'Medio', timestamp: Date.now() + 88 },
+  { id: 'MKT-4', sector: 'Marketing', titulo: 'Automatización de Ventas B2B', herramienta: 'ChatGPT / Guardarrailes', enunciado: 'Queremos contactar a posibles clientes por LinkedIn sin parecer un robot spam. Diseña una secuencia de mensajes que use información del perfil del cliente para personalizar el saludo, pero con reglas estrictas para no ser intrusivos.', objetivos: 'Conseguir reuniones comerciales de calidad.', metodologia: 'Redacción persuasiva (Copywriting) y personalización.', dificultad: 'Alto', timestamp: Date.now() + 87 },
+  { id: 'MKT-N1', sector: 'Marketing', titulo: 'Generador de Viralidad', herramienta: 'Perplexity', enunciado: 'Busca las 3 tendencias más virales de hoy en nuestro sector. Con esa información, propón ideas de vídeos o posts para Instagram/LinkedIn que aprovechen esa ola para promocionar nuestra marca.', objetivos: 'Ganar visibilidad rápida aprovechando tendencias.', dificultad: 'Bajo', timestamp: Date.now() + 86, metodologia: 'Curación de contenidos y adaptación creativa.' },
+  { id: 'MKT-N3', sector: 'Marketing', titulo: 'Optimización de Anuncios (Ads)', herramienta: 'Gemini', enunciado: 'Tenemos datos de anuncios que funcionan y otros que fallan. Cruza los textos de los anuncios con los resultados (clics) para entender por qué unos venden y otros no, y propón nuevas versiones mejoradas.', objetivos: 'Gastar menos en publicidad y vender más.', dificultad: 'Alto', timestamp: Date.now() + 85, metodologia: 'Análisis de datos publicitarios y redacción.', },
+  { id: 'MKT-N4', sector: 'Marketing', titulo: 'Simulador de Compradores', herramienta: 'ChatGPT / Gemini', enunciado: 'Antes de lanzar el servicio, necesitamos probarlo. Crea "personas" virtuales (arquetipos) con personalidades difíciles (el escéptico, el ahorrador, el impaciente) y simula una conversación de ventas con ellos para ver cómo reaccionan.', objetivos: 'Predecir objeciones de venta antes de salir al mercado.', metodologia: 'Creación de perfiles psicológicos y simulación.', dificultad: 'Medio', timestamp: Date.now() + 84 },
+
+  // --- GESTIÓN ---
+  { id: 'GES-1', sector: 'Gestión', titulo: 'Previsión de Impacto Fiscal', herramienta: 'Perplexity', enunciado: 'Se rumorean cambios en los impuestos el próximo año. Investiga las propuestas de ley actuales y estima cuánto más (o menos) pagará la empresa si se aprueban, para poder preparar la tesorería.', objetivos: 'Evitar sorpresas financieras por cambios legales.', metodologia: 'Investigación legislativa y cálculo de escenarios.', dificultad: 'Medio', timestamp: Date.now() + 80 },
+  { id: 'GES-2', sector: 'Gestión', titulo: 'Clasificador de Facturas', herramienta: 'NoteBookLM', enunciado: 'Tenemos un caos de facturas y albaranes. Crea un sistema o prompt que, al leer el documento, sepa clasificarlo automáticamente por tipo de gasto, departamento y urgencia de pago.', objetivos: 'Ahorrar tiempo administrativo y reducir errores.', metodologia: 'Extracción de datos y clasificación semántica.', dificultad: 'Bajo', timestamp: Date.now() + 79 },
+  { id: 'GES-3', sector: 'Gestión', titulo: 'Asistente Técnico Interno', herramienta: 'ChatGPT / Guardarrailes', enunciado: 'Los empleados siempre hacen las mismas preguntas técnicas. Configura un chatbot cargado con los manuales de la empresa que responda dudas, pero asegura que si no sabe la respuesta, no se la invente.', objetivos: 'Resolver dudas de empleados instantáneamente.', metodologia: 'Gestión del conocimiento y prevención de alucinaciones.', dificultad: 'Bajo', timestamp: Date.now() + 78 },
+  { id: 'GES-4', sector: 'Gestión', titulo: 'Auditoría Contable Automática', herramienta: 'Gemini', enunciado: 'Analiza el libro diario de contabilidad. Busca patrones extraños: pagos duplicados, importes inusuales en fechas raras o cuentas que no cuadran, para asegurar un cierre de año limpio.', objetivos: 'Detectar fraudes o errores contables a tiempo.', metodologia: 'Análisis de patrones numéricos y anomalías.', dificultad: 'Alto', timestamp: Date.now() + 77 },
+  { id: 'GES-N1', sector: 'Gestión', titulo: 'Lectura Automática de Gastos', herramienta: 'Gemini', enunciado: 'Automatiza la entrada de datos: configura la IA para que lea fotos de tickets y facturas, extraiga la fecha, el proveedor y el total, y prepare el asiento contable.', objetivos: 'Eliminar el picado manual de datos.', dificultad: 'Bajo', timestamp: Date.now() + 76, metodologia: 'OCR (Reconocimiento de texto) y estructuración de datos.' },
+  { id: 'GES-N2', sector: 'Gestión', titulo: 'Predicción de Stock', herramienta: 'NoteBookLM / ChatGPT', enunciado: 'Analiza las ventas de los últimos años y ten en cuenta festivos y modas. Crea una guía que nos diga cuánto material pedir para no quedarnos cortos ni tener el almacén lleno de cosas que no se venden.', objetivos: 'Optimizar el dinero invertido en mercancía.', dificultad: 'Medio', timestamp: Date.now() + 75, metodologia: 'Análisis de series temporales y demanda.' },
+
+  // --- LEGAL ---
+  { id: 'LEG-1', sector: 'Legal', titulo: 'Búsqueda de Antecedentes', herramienta: 'Perplexity', enunciado: 'Tenemos un caso complejo de derechos de autor con IA. Busca sentencias recientes en tribunales internacionales que sean similares a nuestro caso para ver qué argumentos funcionaron y cuáles no.', objetivos: 'Preparar una defensa legal basada en precedentes.', metodologia: 'Investigación jurídica comparada.', dificultad: 'Alto', timestamp: Date.now() + 70 },
+  { id: 'LEG-2', sector: 'Legal', titulo: 'Revisión Masiva de Contratos', herramienta: 'NoteBookLM / Gemini', enunciado: 'En una fusión de empresas, hay que revisar 500 contratos. Usa la IA para encontrar rápidamente cláusulas peligrosas (como penalizaciones por cancelación) sin tener que leer cada página manualmente.', objetivos: 'Acelerar la Due Diligence y reducir riesgos.', metodologia: 'Búsqueda de patrones en textos legales.', dificultad: 'Medio', timestamp: Date.now() + 69 },
+  { id: 'LEG-3', sector: 'Legal', titulo: 'Primer Filtro Legal', herramienta: 'ChatGPT / Guardarrailes', enunciado: 'Crea un asistente para que los empleados hagan consultas legales básicas (ej. "¿puedo firmar esto?"). Debe dar orientaciones generales pero NUNCA dar consejo legal vinculante ni sustituir al abogado.', objetivos: 'Agilizar dudas sencillas sin arriesgarse.', metodologia: 'Diseño de instrucciones de seguridad (System Prompts).', dificultad: 'Medio', timestamp: Date.now() + 68 },
+  { id: 'LEG-4', sector: 'Legal', titulo: 'Certificación de Transparencia', herramienta: 'Gemini', enunciado: 'Para cumplir con normas éticas, documenta cómo toma decisiones nuestra IA. Crea un informe que explique, paso a paso, por qué el algoritmo aceptó o rechazó a un cliente, de forma que un auditor lo entienda.', objetivos: 'Cumplir con el principio de explicabilidad de la IA.', metodologia: 'Auditoría de algoritmos y documentación técnica.', dificultad: 'Alto', timestamp: Date.now() + 67 },
+  { id: 'LEG-N1', sector: 'Legal', titulo: 'Detector de Cláusulas de Riesgo', herramienta: 'Perplexity / Gemini', enunciado: 'Pega un contrato de proveedor y pide a la IA que extraiga y resuma solo las cláusulas sobre protección de datos y confidencialidad, alertando si alguna no cumple el estándar GDPR.', objetivos: 'Revisión rápida de cumplimiento normativo.', dificultad: 'Bajo', timestamp: Date.now() + 66, metodologia: 'Extracción y resumen de textos jurídicos.' },
+  { id: 'LEG-N3', sector: 'Legal', titulo: 'Comparativa Legal Global', herramienta: 'Perplexity / Gemini', enunciado: 'Queremos contratar freelancers en 5 países diferentes. Investiga si la ley de cada país los consideraría "falsos autónomos" y genera una tabla comparativa de riesgos laborales.', objetivos: 'Evitar sanciones laborales en la expansión internacional.', dificultad: 'Alto', timestamp: Date.now() + 65, metodologia: 'Investigación multijurisdiccional.' },
+
+  // --- EDUCACIÓN ---
+  { id: 'EDU-1', sector: 'Educación', titulo: 'Material de Estudio a Medida', herramienta: 'NoteBookLM', enunciado: 'Toma varios artículos complejos sobre un tema y conviértelos en una guía de estudio fácil de leer, con resúmenes, esquemas y un test de autoevaluación adaptado al nivel de los alumnos.', objetivos: 'Facilitar el estudio de temas densos.', metodologia: 'Curación de contenidos y adaptación pedagógica.', dificultad: 'Bajo', timestamp: Date.now() + 60 },
+  { id: 'EDU-2', sector: 'Educación', titulo: 'Fundamentación Científica', herramienta: 'Perplexity', enunciado: 'Queremos aplicar gamificación en clase. Busca estudios científicos recientes que demuestren si esto realmente mejora el aprendizaje o es solo una moda, para justificar la inversión.', objetivos: 'Basar las decisiones educativas en evidencias.', metodologia: 'Revisión bibliográfica académica.', dificultad: 'Bajo', timestamp: Date.now() + 59 },
+  { id: 'EDU-3', sector: 'Educación', titulo: 'Tutor Socrático (Preguntas)', herramienta: 'ChatGPT / Guardarrailes', enunciado: 'Configura un tutor IA que ayude al alumno a pensar. En lugar de darle la respuesta, debe hacerle preguntas guía para que el alumno descubra la solución por sí mismo.', objetivos: 'Fomentar el pensamiento crítico, no solo memorizar.', metodologia: 'Diseño de diálogos educativos.', dificultad: 'Medio', timestamp: Date.now() + 58 },
+  { id: 'EDU-4', sector: 'Educación', titulo: 'Corrección con Feedback', herramienta: 'Gemini / Guardarrailes', enunciado: 'Crea un sistema que corrija redacciones de alumnos. No solo debe poner nota, sino explicar qué han hecho bien, qué han hecho mal y cómo mejorar, detectando además si han copiado.', objetivos: 'Escalar la evaluación formativa personalizada.', metodologia: 'Evaluación basada en criterios (rúbricas).', dificultad: 'Alto', timestamp: Date.now() + 57 },
+  { id: 'EDU-N1', sector: 'Educación', titulo: 'Generador de Rúbricas', herramienta: 'ChatGPT', enunciado: 'Describe un objetivo de aprendizaje (ej. "saber debatir") y pide a la IA que genere una tabla de evaluación (rúbrica) detallada para calificar a los alumnos de forma objetiva.', objetivos: 'Estandarizar y agilizar la evaluación.', dificultad: 'Bajo', timestamp: Date.now() + 56, metodologia: 'Diseño instruccional asistido.' },
+  { id: 'EDU-N2', sector: 'Educación', titulo: 'Adaptación para Inclusión', herramienta: 'Gemini / NoteBookLM', enunciado: 'Toma un texto de libro de texto y adáptalo a tres formatos: lectura fácil, guion de audio y esquema visual, para que alumnos con diferentes necesidades puedan aprenderlo.', objetivos: 'Garantizar que todos los alumnos accedan al contenido.', dificultad: 'Medio', timestamp: Date.now() + 55, metodologia: 'Diversificación de formatos educativos.' },
+  { id: 'EDU-N4', sector: 'Educación', titulo: 'Cuento Infantil sobre IA', herramienta: 'ChatGPT / Gemini', enunciado: 'Escribe el guion de un cuento ilustrado para niños de 5 años que explique qué es un algoritmo usando metáforas sencillas (como una receta de cocina). Define el texto y la descripción de las imágenes.', objetivos: 'Alfabetización digital temprana.', metodologia: 'Storytelling y simplificación de conceptos.', dificultad: 'Bajo', timestamp: Date.now() + 10 },
+  { id: 'EDU-N5', sector: 'Educación', titulo: 'Láminas para Colorear IA', herramienta: 'Gemini / Midjourney', enunciado: 'Crea los "prompts" para generar dibujos en blanco y negro (línea clara) de robots ayudando a personas (médicos, bomberos). Deben ser sencillos para que los niños puedan colorearlos.', objetivos: 'Familiarizar a los niños con la tecnología mediante el arte.', metodologia: 'Generación de imágenes (Prompts visuales).', dificultad: 'Bajo', timestamp: Date.now() + 9 },
+  { id: 'EDU-N6', sector: 'Educación', titulo: 'Simulador Científico Textual', herramienta: 'NoteBookLM / ChatGPT', enunciado: 'Crea una aventura de texto donde el alumno es una gota de agua. Según las decisiones que tome (evaporarse, congelarse), la historia cambia y explica los procesos físicos del ciclo del agua.', objetivos: 'Aprender procesos naturales mediante la experiencia.', metodologia: 'Gamificación narrativa.', dificultad: 'Medio', timestamp: Date.now() + 8 },
+
+  // --- COMÚN ---
+  { id: 'COM-1', sector: 'Común', titulo: 'Impacto Social y ODS', herramienta: 'Perplexity / Gemini', enunciado: 'Vamos a implantar IA en la gestión de residuos. Analiza cómo esto ayuda a cumplir los Objetivos de Desarrollo Sostenible (ODS) y redacta un informe de impacto positivo.', objetivos: 'Alinear tecnología con sostenibilidad.', metodologia: 'Análisis de impacto social.', dificultad: 'Medio', timestamp: Date.now() + 50 },
+  { id: 'LOW-VAR-1', sector: 'Marketing', titulo: 'Boletín de Noticias Adaptable', herramienta: 'Gemini', enunciado: 'Tienes una noticia general de la empresa. Reescríbela en tres versiones: una formal para inversores, una motivadora para empleados y una comercial para clientes.', objetivos: 'Comunicar eficazmente a diferentes audiencias.', dificultad: 'Bajo', timestamp: Date.now() + 49, metodologia: 'Reescritura y adaptación de tono.' },
+  { id: 'LOW-VAR-2', sector: 'Gestión', titulo: 'Actas de Reunión Automáticas', herramienta: 'ChatGPT', enunciado: 'Pega la transcripción desordenada de una reunión y pide a la IA que extraiga: decisiones tomadas, tareas asignadas a cada persona y fechas límite.', objetivos: 'Convertir conversaciones en planes de acción.', dificultad: 'Bajo', timestamp: Date.now() + 48, metodologia: 'Síntesis y extracción de información.' },
+  { id: 'LOW-VAR-3', sector: 'Común', titulo: 'Noticia Multi-Formato', herramienta: 'Perplexity / Gemini', enunciado: 'Prepara una noticia relevante adaptada a diferentes redes sociales (LinkedIn, Instagram, X) ajustando el tono y el formato para maximizar el alcance en cada plataforma.', objetivos: 'Comunicar eficazmente a diferentes audiencias digitales.', dificultad: 'Bajo', timestamp: Date.now() + 47, metodologia: 'Estrategia de contenidos y adaptación de tono.' },
+  { id: 'COM-N1', sector: 'Común', titulo: 'Organización Inteligente de Agenda', herramienta: 'ChatGPT / Gemini', enunciado: 'Dale a la IA tu lista de tareas y reuniones de la semana. Pídele que organice tu calendario agrupando tareas similares y reservando bloques para trabajo de concentración profunda.', objetivos: 'Mejorar la productividad personal.', dificultad: 'Bajo', timestamp: Date.now() + 46, metodologia: 'Gestión del tiempo y priorización.' },
+  { id: 'COM-N3', sector: 'Común', titulo: 'Plan de Transformación Digital', herramienta: 'Gemini / Perplexity', enunciado: 'Analiza una pyme tradicional (ej. una ferretería). Propón un plan paso a paso de 12 meses para digitalizarla usando herramientas sencillas de IA, priorizando las que den beneficio rápido.', objetivos: 'Modernizar negocios tradicionales con bajo coste.', dificultad: 'Alto', timestamp: Date.now() + 45, metodologia: 'Consultoría estratégica digital.' }
+];
+
+export default function App() {
+  const [isAuth, setIsAuth] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    return isLocal || localStorage.getItem('app_is_auth_v2') === 'true';
+  });
+
+  const [ejercicios, setEjercicios] = useState<Ejercicio[]>(() => {
+    const saved = localStorage.getItem('app_ejercicios_v5');
+    return saved ? JSON.parse(saved) : INITIAL_DATA;
+  });
+
+  const [sectores, setSectores] = useState<string[]>(() => {
+    const saved = localStorage.getItem('app_sectores_v5');
+    if (saved) return JSON.parse(saved);
+    const fromData = Array.from(new Set(INITIAL_DATA.map(e => e.sector)));
+    return Array.from(new Set([...INITIAL_SECTORES, ...fromData]));
+  });
+
+  const [filtro, setFiltro] = useState<string>('Todos');
+  const [filtroDificultad, setFiltroDificultad] = useState<string>('Todos');
+  const [busqueda, setBusqueda] = useState('');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [showModal, setShowModal] = useState(false);
+  const [showVerticalsModal, setShowVerticalsModal] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [newSectorInput, setNewSectorInput] = useState('');
+  const [editingSectorName, setEditingSectorName] = useState<string | null>(null);
+  const [tempSectorName, setTempSectorName] = useState('');
+
+  const [form, setForm] = useState<Omit<Ejercicio, 'id' | 'timestamp'>>({
+    sector: 'Común', titulo: '', herramienta: '', enunciado: '', objetivos: '', metodologia: '', dificultad: 'Medio'
+  });
+
+  useEffect(() => {
+    localStorage.setItem('app_ejercicios_v5', JSON.stringify(ejercicios));
+  }, [ejercicios]);
+
+  useEffect(() => {
+    localStorage.setItem('app_sectores_v5', JSON.stringify(sectores));
+  }, [sectores]);
+
+  const handleLoginSuccess = () => {
+    setIsAuth(true);
+    localStorage.setItem('app_is_auth_v2', 'true');
+  };
+
+  const filteredEjercicios = useMemo(() => {
+    return ejercicios
+      .filter(e => {
+        const matchSector = filtro === 'Todos' || e.sector === filtro;
+        const matchDificultad = filtroDificultad === 'Todos' || e.dificultad === filtroDificultad;
+        const matchText = e.titulo.toLowerCase().includes(busqueda.toLowerCase()) || 
+                          e.herramienta.toLowerCase().includes(busqueda.toLowerCase()) ||
+                          e.enunciado.toLowerCase().includes(busqueda.toLowerCase());
+        return matchSector && matchDificultad && matchText;
+      })
+      .sort((a, b) => {
+        const diff = DIFICULTAD_PESO[a.dificultad] - DIFICULTAD_PESO[b.dificultad];
+        if (diff !== 0) return diff;
+        return b.timestamp - a.timestamp;
+      });
+  }, [ejercicios, filtro, filtroDificultad, busqueda]);
+
+  const handleAddSector = () => {
+    const s = newSectorInput.trim();
+    if (s && !sectores.includes(s)) {
+      setSectores(prev => [...prev, s]);
+      setNewSectorInput('');
+    }
+  };
+
+  const handleDeleteSector = (sectorToDelete: string) => {
+    if (sectorToDelete === 'Todos' || sectorToDelete === 'Común') return;
+    if (confirm(`¿Eliminar la vertical "${sectorToDelete}"?`)) {
+      setSectores(prev => prev.filter(s => s !== sectorToDelete));
+      setEjercicios(prev => prev.map(ej => ej.sector === sectorToDelete ? { ...ej, sector: 'Común' } : ej));
+      if (filtro === sectorToDelete) setFiltro('Todos');
+    }
+  };
+
+  const handleRenameSector = (oldName: string) => {
+    const newName = tempSectorName.trim();
+    if (!newName || newName === oldName) { setEditingSectorName(null); return; }
+    if (sectores.includes(newName)) { alert("Ya existe."); return; }
+    setSectores(prev => prev.map(s => s === oldName ? newName : s));
+    setEjercicios(prev => prev.map(ej => ej.sector === oldName ? { ...ej, sector: newName } : ej));
+    if (filtro === oldName) setFiltro(newName);
+    setEditingSectorName(null);
+  };
+
+  const handleSave = () => {
+    if (editingId) {
+      setEjercicios(prev => prev.map(e => e.id === editingId ? { ...e, ...form } : e));
+    } else {
+      const newEj: Ejercicio = {
+        ...form, id: Math.random().toString(36).substr(2, 9), timestamp: Date.now()
+      };
+      setEjercicios(prev => [newEj, ...prev]);
+    }
+    setShowModal(false); setEditingId(null);
+    setForm({ sector: 'Común', titulo: '', herramienta: '', enunciado: '', objetivos: '', metodologia: '', dificultad: 'Medio' });
+  };
+
+  const handleEdit = (ej: Ejercicio) => {
+    setForm({ 
+      sector: ej.sector, titulo: ej.titulo, herramienta: ej.herramienta, enunciado: ej.enunciado, 
+      objetivos: ej.objetivos, metodologia: ej.metodologia, dificultad: ej.dificultad || 'Medio'
+    });
+    setEditingId(ej.id); setShowModal(true);
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm('¿Eliminar Reto?')) setEjercicios(prev => prev.filter(e => e.id !== id));
+  };
+
+  const handleGenerateAI = async () => {
+    if (!form.titulo.trim() || isGenerating) return;
+    setIsGenerating(true);
+    
+    const prompt = `Actúa como un Senior AI Strategy Consultant de Tligent. Genera un reto de negocio detallado y fácil de entender.
+    Contexto: Tema "${form.titulo}", Sector "${form.sector}", Dificultad "${form.dificultad}".
+    REGLA: NO menciones herramientas específicas en el enunciado. Describe el problema de forma agnóstica pero profesional.
+    Responde en JSON: { "titulo": "...", "herramienta": "IA Sugerida", "enunciado": "...", "objetivos": "...", "metodologia": "...", "dificultad": "..." }`;
+
+    try {
+      const responseText = await askGemini(prompt);
+      const cleanJson = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
+      const data = JSON.parse(cleanJson);
+      setForm(prev => ({ ...prev, ...data }));
+    } catch (e) { console.error(e); } finally { setIsGenerating(false); }
+  };
+
+  const getDificultadColor = (d: Dificultad) => {
+    switch(d) {
+      case 'Bajo': return 'bg-emerald-50 text-emerald-700 border-emerald-100';
+      case 'Medio': return 'bg-gray-900 text-white border-gray-900';
+      case 'Alto': return 'bg-red-50 text-red-700 border-red-700';
+      default: return 'bg-gray-50 text-gray-400 border-gray-100';
+    }
+  };
+
+  return (
+    <>
+      {!isAuth && <Security onLogin={handleLoginSuccess} />}
+
+      <div className={!isAuth ? 'blur-md pointer-events-none' : 'animate-in fade-in duration-700'}>
+        <Shell>
+          <div className="w-full max-w-7xl mx-auto px-4 pt-0 pb-8 flex flex-col items-center">
+            
+            <div className="w-full bg-white border border-gray-100 p-3 rounded-[2.5rem] shadow-sm mb-8 flex flex-col gap-4">
+              <div className="flex flex-wrap justify-center items-center gap-1.5 p-1 relative">
+                {sectores.map(s => (
+                  <button
+                    key={s} onClick={() => setFiltro(s)}
+                    className={`px-5 py-2 rounded-2xl font-black text-[9px] uppercase tracking-widest transition-all ${
+                      filtro === s ? 'bg-red-700 text-white shadow-lg' : 'text-gray-400 hover:text-gray-900 hover:bg-gray-50'
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+                <div className="flex items-center gap-2 ml-4 border-l border-gray-100 pl-4">
+                  <button onClick={() => setShowVerticalsModal(true)} className="p-2 bg-gray-900 text-white rounded-xl hover:bg-black transition-all shadow-md"><Plus size={16} /></button>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 pb-2">
+                <div className="relative flex-1 w-full">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={16} />
+                  <input 
+                    type="text" placeholder="Buscar retos..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
+                    className="w-full bg-gray-50 border-none rounded-2xl py-3 pl-12 pr-4 text-[11px] font-bold outline-none focus:ring-2 focus:ring-gray-900 transition-all shadow-inner"
+                  />
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center bg-gray-50 border border-gray-200 px-3 py-1.5 rounded-2xl shadow-sm gap-2">
+                    <Filter size={14} className="text-red-700" />
+                    <select value={filtroDificultad} onChange={(e) => setFiltroDificultad(e.target.value)} className="bg-transparent text-[10px] font-black uppercase tracking-widest outline-none cursor-pointer text-gray-900">
+                      <option value="Todos">Nivel: Todos</option>
+                      <option value="Bajo">Bajo</option>
+                      <option value="Medio">Medio</option>
+                      <option value="Alto">Alto</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-3 bg-white border border-gray-200 px-5 py-2 rounded-2xl shadow-sm min-w-[80px] justify-center">
+                    <span className="font-mono text-[11px] font-black text-gray-900">{filteredEjercicios.length} <span className="text-gray-300">/</span> {ejercicios.length}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 bg-gray-50 p-1.5 rounded-2xl border border-gray-100">
+                  <button onClick={() => setViewMode('grid')} className={`p-2 rounded-xl transition-all ${viewMode === 'grid' ? 'bg-white text-red-700 shadow-sm' : 'text-gray-300'}`}><LayoutGrid size={16} /></button>
+                  <button onClick={() => setViewMode('list')} className={`p-2 rounded-xl transition-all ${viewMode === 'list' ? 'bg-white text-red-700 shadow-sm' : 'text-gray-300'}`}><List size={16} /></button>
+                </div>
+                
+                <button onClick={() => { setEditingId(null); setShowModal(true); }} className="w-full sm:w-auto bg-gray-900 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-black transition-all shadow-xl active:scale-95 whitespace-nowrap"><Plus size={16} /> Crear Reto</button>
+              </div>
+            </div>
+
+            {viewMode === 'grid' ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 w-full auto-rows-fr">
+                {filteredEjercicios.map(ej => (
+                  <div key={ej.id} className="group bg-white border border-gray-100 rounded-[2.5rem] p-8 flex flex-col hover:border-red-200 transition-all hover:shadow-2xl hover:shadow-gray-200 relative overflow-hidden h-full animate-in zoom-in duration-500">
+                    <div className="flex justify-between items-center mb-6">
+                      <div className="flex gap-2">
+                        <span className="text-[9px] font-black text-red-700 bg-red-50 px-2.5 py-1 rounded-full border border-red-100 uppercase tracking-widest">{ej.sector}</span>
+                        <span className={`text-[9px] font-black uppercase px-2.5 py-1 rounded-full border tracking-widest ${getDificultadColor(ej.dificultad)}`}>{ej.dificultad}</span>
+                      </div>
+                      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onClick={(e) => { e.stopPropagation(); handleEdit(ej); }} className="p-2 text-gray-400 hover:text-gray-900 bg-gray-50 rounded-lg transition-colors"><Edit3 size={14} /></button>
+                        <button onClick={(e) => { e.stopPropagation(); handleDelete(ej.id); }} className="p-2 text-gray-400 hover:text-red-700 bg-gray-50 rounded-lg transition-colors"><Trash2 size={14} /></button>
+                      </div>
+                    </div>
+                    
+                    <h3 className="text-xl font-black text-gray-900 tracking-tight leading-tight mb-4 group-hover:text-red-700 transition-colors uppercase min-h-[3.5rem] line-clamp-2">
+                      {ej.titulo}
+                    </h3>
+
+                    <div className="space-y-4 flex-1">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-widest">
+                           <BookOpen size={10} className="text-red-700" /> Caso Práctico
+                        </div>
+                        <p className="text-[13px] text-gray-600 leading-relaxed italic line-clamp-6 md:line-clamp-none">
+                          "{ej.enunciado}"
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-8 pt-6 border-t border-gray-50 flex items-center justify-between">
+                      <div className="flex items-center gap-2 cursor-pointer group/btn" onClick={() => handleEdit(ej)}>
+                        <BarChart size={14} className="text-red-700" />
+                        <span className="text-[10px] font-black text-gray-400 uppercase tracking-tighter underline decoration-red-700 decoration-2 underline-offset-4 group-hover/btn:text-gray-900 transition-colors">Ficha Técnica</span>
+                      </div>
+                      <button onClick={() => handleEdit(ej)} className="text-red-700 hover:text-gray-900 transition-all hover:translate-x-1"><ChevronRight size={20} /></button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="w-full flex flex-col gap-3">
+                {filteredEjercicios.map(ej => (
+                  <div 
+                    key={ej.id} 
+                    onClick={() => handleEdit(ej)}
+                    className="group bg-white border border-gray-100 rounded-3xl p-6 flex items-center justify-between hover:border-red-200 transition-all hover:shadow-xl cursor-pointer animate-in slide-in-from-left duration-300"
+                  >
+                    <div className="flex items-center gap-6 flex-1 min-w-0">
+                      <div className="flex flex-col gap-1.5 min-w-[120px]">
+                        <span className="text-[8px] font-black text-red-700 bg-red-50 px-3 py-1 rounded-full border border-red-100 uppercase tracking-widest text-center">{ej.sector}</span>
+                        <span className={`text-[8px] font-black uppercase px-3 py-1 rounded-full border tracking-widest text-center ${getDificultadColor(ej.dificultad)}`}>{ej.dificultad}</span>
+                      </div>
+                      <div className="flex flex-col flex-1 min-w-0">
+                        <h3 className="text-lg font-black text-gray-900 leading-tight mb-1 uppercase line-clamp-2 group-hover:text-red-700 transition-colors">
+                          {ej.titulo}
+                        </h3>
+                        <p className="text-[13px] text-gray-400 font-medium italic line-clamp-2">
+                          "{ej.enunciado}"
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4 ml-6 flex-shrink-0">
+                      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); handleEdit(ej); }} 
+                          className="p-3 text-gray-400 hover:text-gray-900 bg-gray-50 rounded-xl transition-all"
+                        >
+                          <Edit3 size={16} />
+                        </button>
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); handleDelete(ej.id); }} 
+                          className="p-3 text-gray-400 hover:text-red-700 bg-gray-50 rounded-xl transition-all"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                      <div className="w-12 h-12 flex items-center justify-center bg-red-50 rounded-2xl text-red-700 group-hover:bg-red-700 group-hover:text-white transition-all shadow-sm">
+                        <ChevronRight size={24} className="group-hover:translate-x-0.5 transition-transform" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </Shell>
+      </div>
+
+      {showVerticalsModal && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md max-h-[80vh] overflow-hidden flex flex-col border border-gray-100 animate-in zoom-in-95">
+            <div className="p-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
+              <div><h3 className="text-2xl font-black text-gray-900 uppercase tracking-tighter leading-none">Verticales</h3><p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-1">Gestión del ecosistema</p></div>
+              <button onClick={() => setShowVerticalsModal(false)} className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors"><X size={24} /></button>
+            </div>
+            <div className="p-8 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
+               <div className="space-y-1.5 mb-6"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Añadir Nueva</label><div className="flex gap-2"><input type="text" value={newSectorInput} onChange={e => setNewSectorInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddSector()} placeholder="Nombre..." className="flex-1 bg-gray-50 border-none rounded-xl p-4 text-xs font-black outline-none focus:ring-2 focus:ring-red-700" /><button onClick={handleAddSector} className="p-4 bg-gray-900 text-white rounded-xl hover:bg-black transition-all"><Plus size={20} /></button></div></div>
+              <div className="space-y-1.5">
+                {sectores.map(s => (
+                  <div key={s} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl group">
+                    {editingSectorName === s ? (
+                      <div className="flex items-center gap-2 w-full">
+                        <input type="text" autoFocus value={tempSectorName} onChange={e => setTempSectorName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleRenameSector(s)} className="flex-1 bg-white border rounded-lg px-3 py-1 text-xs font-black uppercase outline-none" />
+                        <button onClick={() => handleRenameSector(s)} className="p-1.5 bg-gray-900 text-white rounded-lg"><Check size={14} /></button>
+                      </div>
+                    ) : (
+                      <>
+                        <span className="text-xs font-black uppercase text-gray-900">{s}</span>
+                        {s !== 'Todos' && s !== 'Común' && (
+                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                            <button onClick={() => { setEditingSectorName(s); setTempSectorName(s); }} className="p-1.5 text-gray-400 hover:text-gray-900"><Edit3 size={14} /></button>
+                            <button onClick={() => handleDeleteSector(s)} className="p-1.5 text-gray-400 hover:text-red-700"><Trash2 size={14} /></button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="p-8 border-t bg-gray-50/20"><button onClick={() => setShowVerticalsModal(false)} className="w-full bg-gray-900 text-white py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg">Cerrar</button></div>
+          </div>
+        </div>
+      )}
+
+      {showModal && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-2xl max-h-[95vh] overflow-hidden flex flex-col border border-gray-100 animate-in zoom-in-95">
+            <div className="p-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
+              <div><h3 className="text-2xl font-black text-gray-900 uppercase tracking-tighter leading-none">{editingId ? 'Editar Reto' : 'Nuevo Reto IA'}</h3><p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-1">Sincronización Tligent</p></div>
+              <button onClick={() => setShowModal(false)} className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors"><X size={24} /></button>
+            </div>
+            <div className="p-8 overflow-y-auto space-y-6 custom-scrollbar flex-1">
+              <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Título de la Actividad</label><div className="relative flex items-center"><input type="text" value={form.titulo} onChange={e => setForm({...form, titulo: e.target.value})} placeholder="Título..." className="w-full bg-gray-50 border-none rounded-2xl p-4 pr-14 text-xs font-black outline-none focus:ring-2 focus:ring-red-700 uppercase" /><button onClick={handleGenerateAI} disabled={isGenerating || !form.titulo.trim()} className="absolute right-2 p-2.5 bg-gray-900 text-white rounded-xl shadow-md">{isGenerating ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} className="text-red-500 fill-red-500" />}</button></div></div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Sector</label><select value={form.sector} onChange={e => setForm({...form, sector: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-bold appearance-none outline-none focus:ring-2 focus:ring-red-700">{sectores.filter(s => s !== 'Todos').map(s => <option key={s} value={s}>{s}</option>)}</select></div>
+                <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Dificultad</label><select value={form.dificultad} onChange={e => setForm({...form, dificultad: e.target.value as Dificultad})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-bold appearance-none outline-none focus:ring-2 focus:ring-red-700"><option value="Bajo">Bajo</option><option value="Medio">Medio</option><option value="Alto">Alto</option></select></div>
+                <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">IA Sugerida</label><input type="text" value={form.herramienta} onChange={e => setForm({...form, herramienta: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-bold outline-none focus:ring-2 focus:ring-red-700" /></div>
+              </div>
+              <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Enunciado</label><textarea value={form.enunciado} onChange={e => setForm({...form, enunciado: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-medium min-h-[120px] outline-none focus:ring-2 focus:ring-red-700" /></div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">KPIs / Metas</label><textarea value={form.objetivos} onChange={e => setForm({...form, objetivos: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-[10px] min-h-[80px] outline-none" /></div>
+                <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Metodología</label><textarea value={form.metodologia} onChange={e => setForm({...form, metodologia: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-[10px] min-h-[80px] outline-none" /></div>
+              </div>
+            </div>
+            <div className="p-8 border-t bg-gray-50/20 flex gap-4">
+              <button onClick={() => setShowModal(false)} className="flex-1 bg-white border py-4 rounded-2xl font-black text-xs uppercase">Cancelar</button>
+              <button onClick={handleSave} className="flex-1 bg-gray-900 text-white py-4 rounded-2xl font-black text-xs uppercase shadow-lg active:scale-95">Guardar Reto</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
