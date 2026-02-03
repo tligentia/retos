@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Shell } from './Plantilla/Shell';
+import { Security } from './Plantilla/Seguridad';
 import { 
   Plus, 
   Search, 
@@ -15,7 +16,8 @@ import {
   List,
   Check,
   Filter,
-  Layers
+  Layers,
+  Copy
 } from 'lucide-react';
 import { askGemini } from './Plantilla/Parameters';
 
@@ -102,6 +104,12 @@ export default function App() {
   // Eliminamos el PIN de acceso inicial forzando isAuth a true
   const [isAuth] = useState(true);
 
+  // Estado que controla si el usuario ha desbloqueado las funciones avanzadas (Prompt Generator + AppMenu)
+  // Se inicializa comprobando la sesión actual
+  const [isPinUnlocked, setIsPinUnlocked] = useState(() => {
+    return sessionStorage.getItem('app_prompt_auth_session') === 'true';
+  });
+
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>(() => {
     const saved = localStorage.getItem('app_ejercicios_v5');
     return saved ? JSON.parse(saved) : INITIAL_DATA;
@@ -125,6 +133,13 @@ export default function App() {
   const [newSectorInput, setNewSectorInput] = useState('');
   const [editingSectorName, setEditingSectorName] = useState<string | null>(null);
   const [tempSectorName, setTempSectorName] = useState('');
+
+  // Estados para el generador de prompts "perfectos"
+  const [showPromptSecurity, setShowPromptSecurity] = useState(false);
+  const [showPromptModal, setShowPromptModal] = useState(false);
+  const [generatedPrompt, setGeneratedPrompt] = useState('');
+  const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
+  const [promptContextInput, setPromptContextInput] = useState('');
 
   const [form, setForm] = useState<Omit<Ejercicio, 'id' | 'timestamp'>>({
     sector: 'Común', titulo: '', herramienta: '', enunciado: '', objetivos: '', metodologia: '', dificultad: 'Medio'
@@ -218,7 +233,7 @@ export default function App() {
     const prompt = `Actúa como un Senior AI Strategy Consultant de Tligent. Genera un reto de negocio detallado y fácil de entender.
     Contexto: Tema "${form.titulo}", Sector "${form.sector}", Dificultad "${form.dificultad}".
     REGLA: NO menciones herramientas específicas en el enunciado. Describe el problema de forma agnóstico pero profesional.
-    Responde en JSON: { "titulo": "...", "herramienta": "IA Sugerida", "enunciado": "...", "objetivos": "...", "metodologia": "...", "dificultad": "..." }`;
+    Responde en JSON: { "titulo": "...", "herramienta": "IA Sugerida", "enunciado": "...", "objetivos": "...", "metodologia": "Genera 3 ideas estratégicas y detalladas para resolver este caso usando IA (texto extenso)", "dificultad": "..." }`;
 
     try {
       const responseText = await askGemini(prompt);
@@ -226,6 +241,75 @@ export default function App() {
       const data = JSON.parse(cleanJson);
       setForm(prev => ({ ...prev, ...data }));
     } catch (e) { console.error(e); } finally { setIsGenerating(false); }
+  };
+
+  // Función para abrir la seguridad del prompt
+  const handleOpenPromptGenerator = () => {
+    // Si ya estamos desbloqueados (por estado o sesión), abrimos directo
+    if (isPinUnlocked) {
+        setPromptContextInput('');
+        setGeneratedPrompt('');
+        setShowPromptModal(true);
+    } else {
+        // Si no, pedimos PIN
+        setShowPromptSecurity(true);
+    }
+  };
+
+  // Función cuando el PIN es correcto
+  const onPromptSecuritySuccess = () => {
+    // 1. Persistencia en sesión
+    sessionStorage.setItem('app_prompt_auth_session', 'true');
+    // 2. Actualización de estado para desbloquear la Shell (menú APP)
+    setIsPinUnlocked(true);
+    
+    setShowPromptSecurity(false);
+    setPromptContextInput(''); // Limpiar input anterior
+    setGeneratedPrompt(''); // Limpiar resultado anterior
+    setShowPromptModal(true);
+  };
+
+  // Generación del prompt de solución
+  const generateSolutionPrompt = async () => {
+    if (!promptContextInput.trim()) {
+      alert("Por favor, añade un contexto para personalizar el prompt.");
+      return;
+    }
+    setIsGeneratingPrompt(true);
+    const metaPrompt = `Actúa como un Ingeniero de Prompts Experto. Tu tarea es redactar el PROMPT PERFECTO y LISTO PARA COPIAR que un usuario debería introducir en una IA (como ${form.herramienta || 'ChatGPT'}) para resolver el siguiente reto:
+    
+    Título: ${form.titulo}
+    Sector: ${form.sector}
+    Enunciado: ${form.enunciado}
+    Objetivos: ${form.objetivos}
+    Ideas Clave: ${form.metodologia}
+
+    CONTEXTO ESPECÍFICO DEL USUARIO (IMPORTANTE):
+    "${promptContextInput}"
+    
+    El prompt que generes debe ser muy detallado, estar adaptado al contexto específico proporcionado y debe incluir:
+    1. Rol (Persona)
+    2. Contexto
+    3. Tarea Paso a Paso
+    4. Formato de Salida
+    5. Restricciones
+    
+    Escribe SOLO el prompt resultante, sin introducciones ni explicaciones extra.`;
+
+    try {
+      const response = await askGemini(metaPrompt);
+      setGeneratedPrompt(response);
+    } catch (e) {
+      console.error(e);
+      setGeneratedPrompt("Error generando el prompt. Por favor intenta de nuevo.");
+    } finally {
+      setIsGeneratingPrompt(false);
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    alert("Prompt copiado al portapapeles");
   };
 
   const getDificultadColor = (d: Dificultad) => {
@@ -237,10 +321,22 @@ export default function App() {
     }
   };
 
+  const getDynamicPlaceholder = () => {
+    switch (form.sector) {
+      case 'Dirección': return "Ejemplo: Soy CEO de una empresa de logística buscando riesgos en la expansión a Asia...";
+      case 'Marketing': return "Ejemplo: Soy Brand Manager de una marca de moda sostenible lanzando campaña en TikTok...";
+      case 'Gestión': return "Ejemplo: Soy Gerente de una clínica y necesito automatizar la confirmación de citas con pacientes...";
+      case 'Legal': return "Ejemplo: Soy Abogado en una startup y necesito revisar cláusulas de protección de datos en contratos...";
+      case 'Educación': return "Ejemplo: Soy Profesor de Matemáticas de secundaria y mis alumnos tienen dificultades con el álgebra...";
+      case 'Común': return "Ejemplo: Soy Project Manager y necesito resumir hilos de correos largos en puntos de acción...";
+      default: return `Ejemplo: Soy profesional del sector ${form.sector} y necesito ayuda con...`;
+    }
+  };
+
   return (
     <>
       <div className="animate-in fade-in duration-700">
-        <Shell>
+        <Shell isUnlocked={isPinUnlocked}>
           <div className="w-full max-w-7xl mx-auto px-4 pt-0 pb-8 flex flex-col items-center">
             
             <div className="w-full bg-white border border-gray-100 p-3 rounded-[2.5rem] shadow-sm mb-8 flex flex-col gap-4">
@@ -413,12 +509,104 @@ export default function App() {
         </div>
       )}
 
+      {/* MODAL DE GENERACIÓN DE PROMPTS */}
+      {showPromptModal && (
+        <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-4xl max-h-[85vh] overflow-hidden flex flex-col border border-gray-100 animate-in zoom-in-95">
+            <div className="p-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
+              <div>
+                <h3 className="text-xl font-black text-gray-900 uppercase tracking-tighter leading-none mb-1">
+                  Generador de Prompt
+                </h3>
+                {/* Title in red */}
+                <p className="text-lg font-black text-red-700 uppercase tracking-tight leading-none">
+                    {form.titulo}
+                </p>
+                <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-2">
+                    Personaliza y Genera tu Comando
+                </p>
+              </div>
+              <button onClick={() => setShowPromptModal(false)} className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors"><X size={24} /></button>
+            </div>
+            <div className="p-8 overflow-y-auto flex-1 custom-scrollbar space-y-6">
+                
+                {/* Input Contexto Usuario */}
+                <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-2">
+                        Contexto Específico (Producto / Empresa / Necesidad)
+                    </label>
+                    <div className="relative group">
+                      <textarea
+                          value={promptContextInput}
+                          onChange={(e) => setPromptContextInput(e.target.value)}
+                          placeholder={getDynamicPlaceholder()}
+                          className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-medium min-h-[80px] pr-20 outline-none focus:ring-2 focus:ring-red-700"
+                      />
+                      <button
+                          onClick={generateSolutionPrompt}
+                          disabled={isGeneratingPrompt || !promptContextInput.trim()}
+                          className="absolute bottom-3 right-3 p-3 bg-gray-900 text-white rounded-xl shadow-lg hover:bg-black transition-all disabled:opacity-50 active:scale-95 flex items-center justify-center"
+                          title="Generar Prompt"
+                      >
+                          {isGeneratingPrompt ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                      </button>
+                    </div>
+                </div>
+
+                {(generatedPrompt || isGeneratingPrompt) && (
+                    <div className="relative group animate-in slide-in-from-bottom-4 duration-500">
+                        {generatedPrompt && (
+                            <div className="absolute right-3 top-3 z-10">
+                                <button 
+                                    onClick={() => copyToClipboard(generatedPrompt)} 
+                                    className="p-3 bg-gray-900 text-white rounded-xl shadow-lg hover:bg-black transition-all active:scale-95 flex items-center justify-center"
+                                    title="Copiar al portapapeles"
+                                >
+                                <Copy size={16} /> 
+                                </button>
+                            </div>
+                        )}
+                        <div className="relative">
+                            {isGeneratingPrompt && !generatedPrompt && (
+                                <div className="absolute inset-0 flex items-center justify-center bg-gray-50/50 rounded-3xl z-0">
+                                    <Loader2 size={32} className="animate-spin text-red-700 opacity-50" />
+                                </div>
+                            )}
+                            <textarea 
+                                readOnly 
+                                value={generatedPrompt} 
+                                placeholder="El prompt generado aparecerá aquí..."
+                                className="w-full h-[40vh] bg-white border border-gray-200 rounded-3xl p-8 text-sm font-mono leading-relaxed outline-none resize-none focus:ring-2 focus:ring-gray-900 shadow-inner"
+                            />
+                        </div>
+                    </div>
+                )}
+            </div>
+            {/* Footer removed as per request */}
+          </div>
+        </div>
+      )}
+
+      {/* SEGURIDAD OVERLAY PARA PROMPTS */}
+      {showPromptSecurity && (
+        <div className="fixed inset-0 z-[400]">
+          <Security onLogin={onPromptSecuritySuccess} onCancel={() => setShowPromptSecurity(false)} />
+        </div>
+      )}
+
       {showModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-md animate-in fade-in duration-300">
           <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-2xl max-h-[95vh] overflow-hidden flex flex-col border border-gray-100 animate-in zoom-in-95">
             <div className="p-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
               <div><h3 className="text-2xl font-black text-gray-900 uppercase tracking-tighter leading-none">{editingId ? 'Editar Reto' : 'Nuevo Reto IA'}</h3><p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-1">Sincronización Tligent</p></div>
               <div className="flex items-center gap-2">
+                <div 
+                  onClick={handleOpenPromptGenerator} 
+                  className="w-8 h-8 rounded-full border border-red-700 flex items-center justify-center text-[10px] font-black text-red-700 hover:bg-red-700 hover:text-white transition-colors cursor-pointer mr-1"
+                  title="Generar Prompt de Solución"
+                >
+                  IA
+                </div>
                 {editingId && (
                   <button onClick={() => handleDelete(editingId)} className="p-2.5 text-red-700 hover:bg-red-50 rounded-full transition-all" title="Eliminar Reto">
                     <Trash2 size={22} />
@@ -438,9 +626,9 @@ export default function App() {
                 <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">IA Sugerida</label><input type="text" value={form.herramienta} onChange={e => setForm({...form, herramienta: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-bold outline-none focus:ring-2 focus:ring-red-700" /></div>
               </div>
               <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Enunciado</label><textarea value={form.enunciado} onChange={e => setForm({...form, enunciado: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-medium min-h-[120px] outline-none focus:ring-2 focus:ring-red-700" /></div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">KPIs / Metas</label><textarea value={form.objetivos} onChange={e => setForm({...form, objetivos: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-[10px] min-h-[80px] outline-none" /></div>
-                <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Metodología</label><textarea value={form.metodologia} onChange={e => setForm({...form, metodologia: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-[10px] min-h-[80px] outline-none" /></div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-1.5 md:col-span-1"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">KPIs / Metas</label><textarea value={form.objetivos} onChange={e => setForm({...form, objetivos: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-[10px] min-h-[120px] outline-none" /></div>
+                <div className="space-y-1.5 md:col-span-2"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Ideas para la Solución</label><textarea value={form.metodologia} onChange={e => setForm({...form, metodologia: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-[10px] min-h-[120px] outline-none" /></div>
               </div>
             </div>
             <div className="p-8 border-t bg-gray-50/20 flex gap-4">

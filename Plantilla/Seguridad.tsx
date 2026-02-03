@@ -1,13 +1,16 @@
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { ArrowLeft } from 'lucide-react';
 
 interface Props {
   onLogin: () => void;
+  onCancel?: () => void;
 }
 
-export const Security: React.FC<Props> = ({ onLogin }) => {
+export const Security: React.FC<Props> = ({ onLogin, onCancel }) => {
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const gridChars = useMemo(() => {
     const required = ['7', '8', 'S', 'T', 'A', 'R'];
@@ -63,8 +66,17 @@ export const Security: React.FC<Props> = ({ onLogin }) => {
     }
   }, [pin, onLogin]);
 
+  // Auto-focus al montar para asegurar que el teclado funcione inmediatamente
+  useEffect(() => {
+    containerRef.current?.focus();
+  }, []);
+
   return (
-    <div className="fixed inset-0 bg-white z-[999] flex flex-col justify-center items-center font-sans">
+    <div 
+      ref={containerRef}
+      tabIndex={0}
+      className="fixed inset-0 bg-white z-[999] flex flex-col justify-center items-center font-sans outline-none"
+    >
       <div className={`max-w-xs w-full px-6 flex flex-col items-center transition-transform ${error ? 'animate-shake' : ''}`}>
         <div className="mb-8 text-center">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-full border-2 border-red-700 mb-4">
@@ -92,7 +104,16 @@ export const Security: React.FC<Props> = ({ onLogin }) => {
           ))}
         </div>
 
-        <button onClick={handleBackspace} className="text-[10px] font-bold text-gray-400 hover:text-red-700 uppercase tracking-wider transition-colors">Borrar Entrada (⌫)</button>
+        <div className="flex items-center gap-8">
+           {onCancel && (
+             <button onClick={onCancel} className="flex items-center gap-2 text-[10px] font-bold text-gray-400 hover:text-gray-900 uppercase tracking-wider transition-colors">
+               <ArrowLeft size={12} /> Volver
+             </button>
+           )}
+           <button onClick={handleBackspace} className="text-[10px] font-bold text-gray-400 hover:text-red-700 uppercase tracking-wider transition-colors">
+             Borrar (⌫)
+           </button>
+        </div>
       </div>
       <style>{`
         @keyframes shake { 0%, 100% { transform: translateX(0); } 10%, 30%, 50%, 70%, 90% { transform: translateX(-6px); } 20%, 40%, 60%, 80% { transform: translateX(6px); } }

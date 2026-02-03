@@ -10,9 +10,10 @@ import { AppMenu } from './AppMenu';
 
 interface ShellProps {
   children: React.ReactNode;
+  isUnlocked?: boolean;
 }
 
-export const Shell: React.FC<ShellProps> = ({ children }) => {
+export const Shell: React.FC<ShellProps> = ({ children, isUnlocked = false }) => {
   const [showAjustes, setShowAjustes] = useState(false);
   const [showCookies, setShowCookies] = useState(false);
   const [showManual, setShowManual] = useState(false);
@@ -78,8 +79,10 @@ export const Shell: React.FC<ShellProps> = ({ children }) => {
       <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md mb-4 border-b border-gray-100 pb-6 pt-4 flex justify-between items-center px-2">
         <div>
           <h1 className="text-3xl font-black tracking-tighter text-gray-900 flex items-center gap-2">
-            <GraduationCap className="text-red-700" size={32} />
-            Retos <span className="text-red-700"> IA</span>
+            <a href="https://guia.tligent.com/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+              <GraduationCap className="text-red-700" size={32} />
+              Retos <span className="text-red-700"> IA</span>
+            </a>
           </h1>
           <div className="flex items-center gap-4 mt-1">
             <div className="flex items-center gap-1.5">
@@ -101,6 +104,13 @@ export const Shell: React.FC<ShellProps> = ({ children }) => {
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Menú de Aplicaciones (Solo visible si desbloqueado) */}
+          {isUnlocked && (
+            <div className="animate-in fade-in slide-in-from-right-4 duration-500">
+              <AppMenu />
+            </div>
+          )}
+
           <button
             onClick={() => setShowManual(true)}
             className="flex items-center gap-2 bg-gray-50/50 hover:bg-gray-100 border border-gray-100 text-gray-900 px-4 py-2 rounded-xl transition-all active:scale-95 group shadow-sm"
@@ -108,7 +118,6 @@ export const Shell: React.FC<ShellProps> = ({ children }) => {
             <HelpCircle size={18} className="text-red-700 group-hover:scale-110 transition-transform" />
             <span className="text-[10px] font-black uppercase tracking-widest hidden sm:inline">Manual</span>
           </button>
-          <AppMenu />
         </div>
       </header>
 
