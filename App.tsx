@@ -1,6 +1,5 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Security } from './Plantilla/Seguridad';
 import { Shell } from './Plantilla/Shell';
 import { 
   Plus, 
@@ -11,12 +10,12 @@ import {
   BookOpen,
   Loader2,
   Sparkles,
-  BarChart,
   X,
   LayoutGrid,
   List,
   Check,
-  Filter
+  Filter,
+  Layers
 } from 'lucide-react';
 import { askGemini } from './Plantilla/Parameters';
 
@@ -44,7 +43,7 @@ const DIFICULTAD_PESO: Record<Dificultad, number> = {
   'Alto': 3
 };
 
-// --- BASE DE DATOS MAESTRA REVISADA (49 RETOS) ---
+// --- BASE DE DATOS MAESTRA REVISADA ---
 const INITIAL_DATA: Ejercicio[] = [
   // --- DIRECCIÓN ---
   { id: 'DIR-1', sector: 'Dirección', titulo: 'Radar de Tendencias 2026', herramienta: 'Perplexity / Gemini', enunciado: 'La dirección necesita anticiparse al futuro. Tu misión es analizar informes de grandes consultoras y sintetizar los datos para identificar qué cambios tecnológicos o de mercado podrían amenazar el modelo de negocio actual en los próximos 2 años.', objetivos: 'Detectar oportunidades de inversión y riesgos futuros.', metodologia: 'Comparativa de informes y detección de señales de cambio.', dificultad: 'Alto', timestamp: Date.now() + 100 },
@@ -58,7 +57,7 @@ const INITIAL_DATA: Ejercicio[] = [
   { id: 'MKT-1', sector: 'Marketing', titulo: 'Espionaje Ético de Competencia', herramienta: 'Perplexity', enunciado: 'Hemos perdido clientes frente a un competidor. Investiga a fondo su estrategia: ¿qué precios tienen? ¿cómo venden? ¿qué fallos tienen sus productos que nosotros podamos aprovechar?', objetivos: 'Descubrir debilidades del rival para ganar cuota.', metodologia: 'Benchmarking digital y análisis de ofertas.', dificultad: 'Bajo', timestamp: Date.now() + 90 },
   { id: 'MKT-2', sector: 'Marketing', titulo: 'Campaña Hiper-Personalizada', herramienta: 'ChatGPT / NoteBookLM', enunciado: 'Tenemos un producto que sirve para tres públicos muy distintos: jóvenes, directivos y pymes. Crea una campaña donde el mensaje, el tono y los argumentos cambien totalmente para adaptarse a cada uno de ellos.', objetivos: 'Aumentar ventas hablando el idioma del cliente.', metodologia: 'Segmentación de audiencia y adaptación de mensajes.', dificultad: 'Medio', timestamp: Date.now() + 89 },
   { id: 'MKT-3', sector: 'Marketing', titulo: 'Detector de Quejas en Redes', herramienta: 'Gemini', enunciado: 'Nuestra última campaña ha generado mucho ruido. Procesa cientos de comentarios de redes sociales para detectar qué es exactamente lo que molesta a los usuarios y qué es lo que les gusta.', objetivos: 'Entender la reputación real de la marca.', metodologia: 'Análisis de sentimiento y clasificación de textos.', dificultad: 'Medio', timestamp: Date.now() + 88 },
-  { id: 'MKT-4', sector: 'Marketing', titulo: 'Automatización de Ventas B2B', herramienta: 'ChatGPT / Guardarrailes', enunciado: 'Queremos contactar a posibles clientes por LinkedIn sin parecer un robot spam. Diseña una secuencia de mensajes que use información del perfil del cliente para personalizar el saludo, pero con reglas estrictas para no ser intrusivos.', objetivos: 'Conseguir reuniones comerciales de calidad.', metodologia: 'Redacción persuasiva (Copywriting) y personalización.', dificultad: 'Alto', timestamp: Date.now() + 87 },
+  { id: 'MKT-4', sector: 'Marketing', titulo: 'Automatización de Ventas B2B', herramienta: 'ChatGPT / Guardarrailes', enunciado: 'Queremos contactar a posibles clientes por LinkedIn sin parecer un robot spam. Diseña un protocolo o secuencia de mensajes que use información del perfil del cliente para personalizar el saludo, pero con reglas estrictas para no ser intrusivos.', objetivos: 'Conseguir reuniones comerciales de calidad.', metodologia: 'Redacción persuasiva (Copywriting) y personalización.', dificultad: 'Alto', timestamp: Date.now() + 87 },
   { id: 'MKT-N1', sector: 'Marketing', titulo: 'Generador de Viralidad', herramienta: 'Perplexity', enunciado: 'Busca las 3 tendencias más virales de hoy en nuestro sector. Con esa información, propón ideas de vídeos o posts para Instagram/LinkedIn que aprovechen esa ola para promocionar nuestra marca.', objetivos: 'Ganar visibilidad rápida aprovechando tendencias.', dificultad: 'Bajo', timestamp: Date.now() + 86, metodologia: 'Curación de contenidos y adaptación creativa.' },
   { id: 'MKT-N3', sector: 'Marketing', titulo: 'Optimización de Anuncios (Ads)', herramienta: 'Gemini', enunciado: 'Tenemos datos de anuncios que funcionan y otros que fallan. Cruza los textos de los anuncios con los resultados (clics) para entender por qué unos venden y otros no, y propón nuevas versiones mejoradas.', objetivos: 'Gastar menos en publicidad y vender más.', dificultad: 'Alto', timestamp: Date.now() + 85, metodologia: 'Análisis de datos publicitarios y redacción.', },
   { id: 'MKT-N4', sector: 'Marketing', titulo: 'Simulador de Compradores', herramienta: 'ChatGPT / Gemini', enunciado: 'Antes de lanzar el servicio, necesitamos probarlo. Crea "personas" virtuales (arquetipos) con personalidades difíciles (el escéptico, el ahorrador, el impaciente) y simula una conversación de ventas con ellos para ver cómo reaccionan.', objetivos: 'Predecir objeciones de venta antes de salir al mercado.', metodologia: 'Creación de perfiles psicológicos y simulación.', dificultad: 'Medio', timestamp: Date.now() + 84 },
@@ -73,7 +72,7 @@ const INITIAL_DATA: Ejercicio[] = [
 
   // --- LEGAL ---
   { id: 'LEG-1', sector: 'Legal', titulo: 'Búsqueda de Antecedentes', herramienta: 'Perplexity', enunciado: 'Tenemos un caso complejo de derechos de autor con IA. Busca sentencias recientes en tribunales internacionales que sean similares a nuestro caso para ver qué argumentos funcionaron y cuáles no.', objetivos: 'Preparar una defensa legal basada en precedentes.', metodologia: 'Investigación jurídica comparada.', dificultad: 'Alto', timestamp: Date.now() + 70 },
-  { id: 'LEG-2', sector: 'Legal', titulo: 'Revisión Masiva de Contratos', herramienta: 'NoteBookLM / Gemini', enunciado: 'En una fusión de empresas, hay que revisar 500 contratos. Usa la IA para encontrar rápidamente cláusulas peligrosas (como penalizaciones por cancelación) sin tener que leer cada página manualmente.', objetivos: 'Acelerar la Due Diligence y reducir riesgos.', metodologia: 'Búsqueda de patrones en textos legales.', dificultad: 'Medio', timestamp: Date.now() + 69 },
+  { id: 'LEG-2', sector: 'Legal', titulo: 'Revisión Masiva de Contratos', herramienta: 'NoteBookLM / Gemini', enunciado: 'En una fusión de empresas, hay que revisar 500 contratos. Usa la IA para encontrar rápidamente cláusulas peligrosas (como penalizaciones por cancelación) sin tener que leer cada página manualmente.', objetivos: 'Aceleración de Due Diligence y reducción de riesgos.', metodologia: 'Búsqueda de patrones en textos legales.', dificultad: 'Medio', timestamp: Date.now() + 69 },
   { id: 'LEG-3', sector: 'Legal', titulo: 'Primer Filtro Legal', herramienta: 'ChatGPT / Guardarrailes', enunciado: 'Crea un asistente para que los empleados hagan consultas legales básicas (ej. "¿puedo firmar esto?"). Debe dar orientaciones generales pero NUNCA dar consejo legal vinculante ni sustituir al abogado.', objetivos: 'Agilizar dudas sencillas sin arriesgarse.', metodologia: 'Diseño de instrucciones de seguridad (System Prompts).', dificultad: 'Medio', timestamp: Date.now() + 68 },
   { id: 'LEG-4', sector: 'Legal', titulo: 'Certificación de Transparencia', herramienta: 'Gemini', enunciado: 'Para cumplir con normas éticas, documenta cómo toma decisiones nuestra IA. Crea un informe que explique, paso a paso, por qué el algoritmo aceptó o rechazó a un cliente, de forma que un auditor lo entienda.', objetivos: 'Cumplir con el principio de explicabilidad de la IA.', metodologia: 'Auditoría de algoritmos y documentación técnica.', dificultad: 'Alto', timestamp: Date.now() + 67 },
   { id: 'LEG-N1', sector: 'Legal', titulo: 'Detector de Cláusulas de Riesgo', herramienta: 'Perplexity / Gemini', enunciado: 'Pega un contrato de proveedor y pide a la IA que extraiga y resuma solo las cláusulas sobre protección de datos y confidencialidad, alertando si alguna no cumple el estándar GDPR.', objetivos: 'Revisión rápida de cumplimiento normativo.', dificultad: 'Bajo', timestamp: Date.now() + 66, metodologia: 'Extracción y resumen de textos jurídicos.' },
@@ -100,11 +99,8 @@ const INITIAL_DATA: Ejercicio[] = [
 ];
 
 export default function App() {
-  const [isAuth, setIsAuth] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    return isLocal || localStorage.getItem('app_is_auth_v2') === 'true';
-  });
+  // Eliminamos el PIN de acceso inicial forzando isAuth a true
+  const [isAuth] = useState(true);
 
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>(() => {
     const saved = localStorage.getItem('app_ejercicios_v5');
@@ -141,11 +137,6 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('app_sectores_v5', JSON.stringify(sectores));
   }, [sectores]);
-
-  const handleLoginSuccess = () => {
-    setIsAuth(true);
-    localStorage.setItem('app_is_auth_v2', 'true');
-  };
 
   const filteredEjercicios = useMemo(() => {
     return ejercicios
@@ -213,7 +204,11 @@ export default function App() {
   };
 
   const handleDelete = (id: string) => {
-    if (confirm('¿Eliminar Reto?')) setEjercicios(prev => prev.filter(e => e.id !== id));
+    if (confirm('¿Eliminar Reto de forma permanente?')) {
+      setEjercicios(prev => prev.filter(e => e.id !== id));
+      setShowModal(false);
+      setEditingId(null);
+    }
   };
 
   const handleGenerateAI = async () => {
@@ -222,7 +217,7 @@ export default function App() {
     
     const prompt = `Actúa como un Senior AI Strategy Consultant de Tligent. Genera un reto de negocio detallado y fácil de entender.
     Contexto: Tema "${form.titulo}", Sector "${form.sector}", Dificultad "${form.dificultad}".
-    REGLA: NO menciones herramientas específicas en el enunciado. Describe el problema de forma agnóstica pero profesional.
+    REGLA: NO menciones herramientas específicas en el enunciado. Describe el problema de forma agnóstico pero profesional.
     Responde en JSON: { "titulo": "...", "herramienta": "IA Sugerida", "enunciado": "...", "objetivos": "...", "metodologia": "...", "dificultad": "..." }`;
 
     try {
@@ -244,30 +239,12 @@ export default function App() {
 
   return (
     <>
-      {!isAuth && <Security onLogin={handleLoginSuccess} />}
-
-      <div className={!isAuth ? 'blur-md pointer-events-none' : 'animate-in fade-in duration-700'}>
+      <div className="animate-in fade-in duration-700">
         <Shell>
           <div className="w-full max-w-7xl mx-auto px-4 pt-0 pb-8 flex flex-col items-center">
             
             <div className="w-full bg-white border border-gray-100 p-3 rounded-[2.5rem] shadow-sm mb-8 flex flex-col gap-4">
-              <div className="flex flex-wrap justify-center items-center gap-1.5 p-1 relative">
-                {sectores.map(s => (
-                  <button
-                    key={s} onClick={() => setFiltro(s)}
-                    className={`px-5 py-2 rounded-2xl font-black text-[9px] uppercase tracking-widest transition-all ${
-                      filtro === s ? 'bg-red-700 text-white shadow-lg' : 'text-gray-400 hover:text-gray-900 hover:bg-gray-50'
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ))}
-                <div className="flex items-center gap-2 ml-4 border-l border-gray-100 pl-4">
-                  <button onClick={() => setShowVerticalsModal(true)} className="p-2 bg-gray-900 text-white rounded-xl hover:bg-black transition-all shadow-md"><Plus size={16} /></button>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 pb-2">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-2">
                 <div className="relative flex-1 w-full">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={16} />
                   <input 
@@ -277,6 +254,18 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-3">
+                  {/* Selector de Sectores Dropdown */}
+                  <div className="flex items-center bg-gray-50 border border-gray-200 px-3 py-1.5 rounded-2xl shadow-sm gap-2">
+                    <Layers size={14} className="text-red-700" />
+                    <select value={filtro} onChange={(e) => setFiltro(e.target.value)} className="bg-transparent text-[10px] font-black uppercase tracking-widest outline-none cursor-pointer text-gray-900">
+                      <option value="Todos">Sector: Todos</option>
+                      {sectores.filter(s => s !== 'Todos').map(s => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Selector de Niveles Dropdown */}
                   <div className="flex items-center bg-gray-50 border border-gray-200 px-3 py-1.5 rounded-2xl shadow-sm gap-2">
                     <Filter size={14} className="text-red-700" />
                     <select value={filtroDificultad} onChange={(e) => setFiltroDificultad(e.target.value)} className="bg-transparent text-[10px] font-black uppercase tracking-widest outline-none cursor-pointer text-gray-900">
@@ -286,6 +275,7 @@ export default function App() {
                       <option value="Alto">Alto</option>
                     </select>
                   </div>
+
                   <div className="flex items-center gap-3 bg-white border border-gray-200 px-5 py-2 rounded-2xl shadow-sm min-w-[80px] justify-center">
                     <span className="font-mono text-[11px] font-black text-gray-900">{filteredEjercicios.length} <span className="text-gray-300">/</span> {ejercicios.length}</span>
                   </div>
@@ -296,14 +286,24 @@ export default function App() {
                   <button onClick={() => setViewMode('list')} className={`p-2 rounded-xl transition-all ${viewMode === 'list' ? 'bg-white text-red-700 shadow-sm' : 'text-gray-300'}`}><List size={16} /></button>
                 </div>
                 
-                <button onClick={() => { setEditingId(null); setShowModal(true); }} className="w-full sm:w-auto bg-gray-900 text-white px-8 py-3 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-black transition-all shadow-xl active:scale-95 whitespace-nowrap"><Plus size={16} /> Crear Reto</button>
+                <button 
+                  onClick={() => { setEditingId(null); setShowModal(true); }} 
+                  title="Crear Nuevo Reto"
+                  className="w-full sm:w-auto bg-gray-900 text-white p-3.5 rounded-2xl flex items-center justify-center hover:bg-black transition-all shadow-xl active:scale-95"
+                >
+                  <Plus size={20} />
+                </button>
               </div>
             </div>
 
             {viewMode === 'grid' ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 w-full auto-rows-fr">
                 {filteredEjercicios.map(ej => (
-                  <div key={ej.id} className="group bg-white border border-gray-100 rounded-[2.5rem] p-8 flex flex-col hover:border-red-200 transition-all hover:shadow-2xl hover:shadow-gray-200 relative overflow-hidden h-full animate-in zoom-in duration-500">
+                  <div 
+                    key={ej.id} 
+                    onClick={() => handleEdit(ej)}
+                    className="group bg-white border border-gray-100 rounded-[2.5rem] p-8 flex flex-col hover:border-red-200 transition-all hover:shadow-2xl hover:shadow-gray-200 relative overflow-hidden h-full animate-in zoom-in duration-500 cursor-pointer"
+                  >
                     <div className="flex justify-between items-center mb-6">
                       <div className="flex gap-2">
                         <span className="text-[9px] font-black text-red-700 bg-red-50 px-2.5 py-1 rounded-full border border-red-100 uppercase tracking-widest">{ej.sector}</span>
@@ -311,7 +311,6 @@ export default function App() {
                       </div>
                       <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button onClick={(e) => { e.stopPropagation(); handleEdit(ej); }} className="p-2 text-gray-400 hover:text-gray-900 bg-gray-50 rounded-lg transition-colors"><Edit3 size={14} /></button>
-                        <button onClick={(e) => { e.stopPropagation(); handleDelete(ej.id); }} className="p-2 text-gray-400 hover:text-red-700 bg-gray-50 rounded-lg transition-colors"><Trash2 size={14} /></button>
                       </div>
                     </div>
                     
@@ -330,13 +329,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="mt-8 pt-6 border-t border-gray-50 flex items-center justify-between">
-                      <div className="flex items-center gap-2 cursor-pointer group/btn" onClick={() => handleEdit(ej)}>
-                        <BarChart size={14} className="text-red-700" />
-                        <span className="text-[10px] font-black text-gray-400 uppercase tracking-tighter underline decoration-red-700 decoration-2 underline-offset-4 group-hover/btn:text-gray-900 transition-colors">Ficha Técnica</span>
-                      </div>
-                      <button onClick={() => handleEdit(ej)} className="text-red-700 hover:text-gray-900 transition-all hover:translate-x-1"><ChevronRight size={20} /></button>
-                    </div>
+                    <div className="mt-4"></div>
                   </div>
                 ))}
               </div>
@@ -370,12 +363,6 @@ export default function App() {
                         >
                           <Edit3 size={16} />
                         </button>
-                        <button 
-                          onClick={(e) => { e.stopPropagation(); handleDelete(ej.id); }} 
-                          className="p-3 text-gray-400 hover:text-red-700 bg-gray-50 rounded-xl transition-all"
-                        >
-                          <Trash2 size={16} />
-                        </button>
                       </div>
                       <div className="w-12 h-12 flex items-center justify-center bg-red-50 rounded-2xl text-red-700 group-hover:bg-red-700 group-hover:text-white transition-all shadow-sm">
                         <ChevronRight size={24} className="group-hover:translate-x-0.5 transition-transform" />
@@ -390,7 +377,7 @@ export default function App() {
       </div>
 
       {showVerticalsModal && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-md animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-md animate-in fade-in duration-300">
           <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md max-h-[80vh] overflow-hidden flex flex-col border border-gray-100 animate-in zoom-in-95">
             <div className="p-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
               <div><h3 className="text-2xl font-black text-gray-900 uppercase tracking-tighter leading-none">Verticales</h3><p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-1">Gestión del ecosistema</p></div>
@@ -431,12 +418,22 @@ export default function App() {
           <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-2xl max-h-[95vh] overflow-hidden flex flex-col border border-gray-100 animate-in zoom-in-95">
             <div className="p-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
               <div><h3 className="text-2xl font-black text-gray-900 uppercase tracking-tighter leading-none">{editingId ? 'Editar Reto' : 'Nuevo Reto IA'}</h3><p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-1">Sincronización Tligent</p></div>
-              <button onClick={() => setShowModal(false)} className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors"><X size={24} /></button>
+              <div className="flex items-center gap-2">
+                {editingId && (
+                  <button onClick={() => handleDelete(editingId)} className="p-2.5 text-red-700 hover:bg-red-50 rounded-full transition-all" title="Eliminar Reto">
+                    <Trash2 size={22} />
+                  </button>
+                )}
+                <button onClick={() => setShowModal(false)} className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors"><X size={24} /></button>
+              </div>
             </div>
             <div className="p-8 overflow-y-auto space-y-6 custom-scrollbar flex-1">
               <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Título de la Actividad</label><div className="relative flex items-center"><input type="text" value={form.titulo} onChange={e => setForm({...form, titulo: e.target.value})} placeholder="Título..." className="w-full bg-gray-50 border-none rounded-2xl p-4 pr-14 text-xs font-black outline-none focus:ring-2 focus:ring-red-700 uppercase" /><button onClick={handleGenerateAI} disabled={isGenerating || !form.titulo.trim()} className="absolute right-2 p-2.5 bg-gray-900 text-white rounded-xl shadow-md">{isGenerating ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} className="text-red-500 fill-red-500" />}</button></div></div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Sector</label><select value={form.sector} onChange={e => setForm({...form, sector: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-bold appearance-none outline-none focus:ring-2 focus:ring-red-700">{sectores.filter(s => s !== 'Todos').map(s => <option key={s} value={s}>{s}</option>)}</select></div>
+                <div className="space-y-1.5">
+                  <label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2 flex justify-between">Sector <button onClick={() => setShowVerticalsModal(true)} className="text-red-700 hover:underline">Gestionar +</button></label>
+                  <select value={form.sector} onChange={e => setForm({...form, sector: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-bold appearance-none outline-none focus:ring-2 focus:ring-red-700">{sectores.filter(s => s !== 'Todos').map(s => <option key={s} value={s}>{s}</option>)}</select>
+                </div>
                 <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Dificultad</label><select value={form.dificultad} onChange={e => setForm({...form, dificultad: e.target.value as Dificultad})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-bold appearance-none outline-none focus:ring-2 focus:ring-red-700"><option value="Bajo">Bajo</option><option value="Medio">Medio</option><option value="Alto">Alto</option></select></div>
                 <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">IA Sugerida</label><input type="text" value={form.herramienta} onChange={e => setForm({...form, herramienta: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-bold outline-none focus:ring-2 focus:ring-red-700" /></div>
               </div>
