@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo } from 'react';
 import { Shell } from './Plantilla/Shell';
 import { Security } from './Plantilla/Seguridad';
@@ -17,7 +16,11 @@ import {
   Check,
   Filter,
   Layers,
-  Copy
+  Copy,
+  Star,
+  CheckCircle2,
+  PenTool,
+  Lightbulb
 } from 'lucide-react';
 import { askGemini } from './Plantilla/Parameters';
 
@@ -35,9 +38,12 @@ interface Ejercicio {
   metodologia: string;
   dificultad: Dificultad;
   timestamp: number;
+  isFavorite?: boolean;
+  isCompleted?: boolean;
+  notas?: string; // Nuevo campo para notas personales
 }
 
-const INITIAL_SECTORES = ['Todos', 'Común', 'Dirección', 'Marketing', 'Educación', 'Legal', 'Gestión'];
+const INITIAL_SECTORES = ['Todos', 'Común', 'Dirección', 'Marketing', 'Educación', 'Legal', 'Gestión', 'Salud', 'Deporte', 'Cocina', 'Creatividad'];
 
 const DIFICULTAD_PESO: Record<Dificultad, number> = {
   'Bajo': 1,
@@ -47,6 +53,38 @@ const DIFICULTAD_PESO: Record<Dificultad, number> = {
 
 // --- BASE DE DATOS MAESTRA REVISADA ---
 const INITIAL_DATA: Ejercicio[] = [
+  // --- CREATIVIDAD (NUEVO) ---
+  { id: 'CRE-1', sector: 'Creatividad', titulo: 'Desbloqueo Artístico', herramienta: 'Midjourney / Gemini', enunciado: 'Estás frente a un lienzo en blanco. Pide a la IA que actúe como una musa surrealista y genere 3 conceptos de dibujo detallados que combinen dos elementos cotidianos opuestos (ej. "tecnología" y "naturaleza orgánica") con un estilo artístico específico.', objetivos: 'Superar el bloqueo creativo y explorar nuevas estéticas.', metodologia: 'Técnicas de ideación lateral y fusión de conceptos.', dificultad: 'Bajo', timestamp: Date.now() + 140 },
+  { id: 'CRE-2', sector: 'Creatividad', titulo: 'Coloreables Educativos', herramienta: 'Midjourney / Gemini', enunciado: 'Quieres enseñar a niños sobre un tema complejo (ej. "Energía Solar" o "El Ciclo del Agua") mediante el juego. Pide a la IA que genere prompts para crear láminas de dibujo en blanco y negro (outline style), con trazos simples y claros, listas para imprimir y colorear.', objetivos: 'Gamificación del aprendizaje y creación de recursos didácticos.', metodologia: 'Generación de imagen (Text-to-Image) y pedagogía visual.', dificultad: 'Bajo', timestamp: Date.now() + 139 },
+  { id: 'CRE-3', sector: 'Creatividad', titulo: 'Crítico de Arte IA', herramienta: 'Gemini (Vision)', enunciado: 'Sube una foto de un boceto o diseño propio (o simula que la subes describiéndola). Pide a la IA que actúe como un crítico de arte constructivo: debe analizar la composición, el equilibrio y la iluminación, y sugerir 3 mejoras técnicas concretas.', objetivos: 'Recibir feedback objetivo para iterar obras.', metodologia: 'Análisis visual y crítica constructiva.', dificultad: 'Medio', timestamp: Date.now() + 138 },
+  { id: 'CRE-4', sector: 'Creatividad', titulo: 'Escritura: El Viaje del Héroe', herramienta: 'ChatGPT / Gemini', enunciado: 'Tienes un protagonista pero no tienes trama. Introduce el perfil del personaje y pide a la IA que estructure una sinopsis narrativa siguiendo los 12 pasos del "Viaje del Héroe" de Joseph Campbell, adaptándolo a un entorno Cyberpunk.', objetivos: 'Estructurar narrativas sólidas rápidamente.', metodologia: 'Storytelling clásico y adaptación de géneros.', dificultad: 'Medio', timestamp: Date.now() + 137 },
+  { id: 'CRE-5', sector: 'Creatividad', titulo: 'Worldbuilding Coherente', herramienta: 'NoteBookLM', enunciado: 'Estás creando una novela o videojuego de fantasía. Define las reglas mágicas básicas y pide a la IA que desarrolle las consecuencias sociopolíticas y económicas de esas reglas en ese mundo imaginario para darle realismo y profundidad.', objetivos: 'Crear mundos ficticios lógicos y profundos.', metodologia: 'Diseño de sistemas y construcción de mundos.', dificultad: 'Alto', timestamp: Date.now() + 136 },
+  { id: 'CRE-6', sector: 'Creatividad', titulo: 'Briefing de Concept Art', herramienta: 'Gemini', enunciado: 'Actúa como Director de Arte. Genera un "briefing" técnico extremadamente detallado para un Concept Artist humano. Debe describir un entorno (ej. "Mercado Flotante Alienígena") incluyendo iluminación, texturas, arquitectura, atmósfera y referencias visuales.', objetivos: 'Mejorar la comunicación técnica en equipos artísticos.', metodologia: 'Dirección de arte y redacción técnica visual.', dificultad: 'Alto', timestamp: Date.now() + 135 },
+
+  // --- COCINA ---
+  { id: 'COC-1', sector: 'Cocina', titulo: 'Escandallo y Costes', herramienta: 'Gemini / Excel', enunciado: 'Tienes una receta de autor para un plato principal. Introduce los ingredientes y sus precios de mercado actuales (simulados) para que la IA calcule el coste exacto por ración (food cost) y sugiera un PVP recomendado para mantener un margen de beneficio del 70%.', objetivos: 'Controlar la rentabilidad del menú y evitar pérdidas.', metodologia: 'Ingeniería de menús y gestión de costes.', dificultad: 'Medio', timestamp: Date.now() + 130 },
+  { id: 'COC-2', sector: 'Cocina', titulo: 'Protocolo de Alérgenos', herramienta: 'Perplexity / Gemini', enunciado: 'Vas a servir un menú degustación a un grupo con intolerancias múltiples (gluten, lactosa y frutos secos). Sube el menú previsto y pide a la IA que identifique los puntos críticos de contaminación cruzada y proponga alternativas seguras para los platos afectados sin bajar la calidad.', objetivos: 'Garantizar la seguridad alimentaria en el servicio.', metodologia: 'Gestión de alérgenos y adaptación de recetas.', dificultad: 'Alto', timestamp: Date.now() + 129 },
+  { id: 'COC-3', sector: 'Cocina', titulo: 'Plan de Mise en Place (Stage)', herramienta: 'ChatGPT', enunciado: 'Como stagier (becario), debes organizar la partida de cuartos fríos para un servicio de 120 comensales. Pide a la IA que genere una lista de tareas cronológica (timeline) desde la recepción de mercancía hasta el inicio del pase, priorizando las elaboraciones que requieren más tiempo.', objetivos: 'Optimizar el flujo de trabajo en cocina profesional.', metodologia: 'Organización de operaciones básicas de cocina.', dificultad: 'Bajo', timestamp: Date.now() + 128 },
+  { id: 'COC-4', sector: 'Cocina', titulo: 'Logística de Catering', herramienta: 'Gemini', enunciado: 'Tienes un evento de catering para 500 personas en una finca sin cocina equipada. Genera un listado exhaustivo de equipamiento necesario (hornos convoy, abatidores móviles, vajilla, generadores) y el personal de sala/cocina requerido para un servicio tipo cóctel.', objetivos: 'Planificación logística de eventos externos.', metodologia: 'Gestión de operaciones de catering y recursos.', dificultad: 'Alto', timestamp: Date.now() + 127 },
+  { id: 'COC-5', sector: 'Cocina', titulo: 'Trash Cooking (Sostenibilidad)', herramienta: 'Perplexity / Gemini', enunciado: 'El restaurante quiere reducir su desperdicio y huella de carbono. Introduce una lista de mermas habituales (pieles de patata, recortes de pescado, tallos de verduras) y pide a la IA 3 recetas creativas de "alta cocina" para reaprovechar estos ingredientes en aperitivos o salsas.', objetivos: 'Maximizar el rendimiento del producto y sostenibilidad.', metodologia: 'Economía circular y creatividad gastronómica.', dificultad: 'Medio', timestamp: Date.now() + 126 },
+  { id: 'COC-6', sector: 'Cocina', titulo: 'Fichas Técnicas de Producción', herramienta: 'NoteBookLM', enunciado: 'Estandariza la producción de la cocina. Pide a la IA que cree una plantilla de ficha técnica para un plato (ej. Salsa Vizcaína) que incluya: ingredientes con gramajes, paso a paso detallado, foto de emplatado (descripción) y puntos críticos de APPCC (temperaturas).', objetivos: 'Asegurar la consistencia y calidad del plato final.', metodologia: 'Estandarización de procesos culinarios.', dificultad: 'Bajo', timestamp: Date.now() + 125 },
+
+  // --- DEPORTE ---
+  { id: 'DEP-1', sector: 'Deporte', titulo: 'Plan de Entrenamiento Base', herramienta: 'ChatGPT / Gemini', enunciado: 'Diseña un microciclo de entrenamiento de 7 días para un atleta amateur que quiere mejorar su resistencia cardiovascular. La IA debe considerar días de descanso activo, progresión de carga y variedad de ejercicios para evitar el aburrimiento.', objetivos: 'Estructurar la carga física de forma segura y efectiva.', metodologia: 'Planificación deportiva y periodización.', dificultad: 'Bajo', timestamp: Date.now() + 120 },
+  { id: 'DEP-2', sector: 'Deporte', titulo: 'Psicología: Charla Motivacional', herramienta: 'Gemini', enunciado: 'Un jugador clave ha perdido confianza tras una lesión reciente. Redacta el guion de una charla motivacional de 5 minutos para el vestuario que utilice técnicas de visualización y refuerzo positivo para ayudarle a volver a competir sin miedo.', objetivos: 'Recuperar la confianza y el rendimiento mental del atleta.', metodologia: 'Psicología del deporte y comunicación emocional.', dificultad: 'Bajo', timestamp: Date.now() + 119 },
+  { id: 'DEP-3', sector: 'Deporte', titulo: 'Scouting de Oponente', herramienta: 'Perplexity', enunciado: 'Investiga las estadísticas recientes y noticias sobre un equipo rival real de tu liga. Identifica sus 3 jugadas ofensivas más comunes, sus jugadores más en forma y sus debilidades defensivas en los últimos 5 partidos.', objetivos: 'Preparar una estrategia de juego basada en datos reales.', metodologia: 'Análisis de datos deportivos y scouting.', dificultad: 'Medio', timestamp: Date.now() + 118 },
+  { id: 'DEP-4', sector: 'Deporte', titulo: 'Nutrición para Competición', herramienta: 'NoteBookLM / Gemini', enunciado: 'Sube varios artículos científicos sobre nutrición en deportes de alta intensidad. Genera un menú detallado pre-partido, intra-partido y post-partido optimizado para maximizar los depósitos de glucógeno y acelerar la recuperación muscular.', objetivos: 'Optimizar el rendimiento físico mediante la dieta.', metodologia: 'Nutrición deportiva basada en evidencia.', dificultad: 'Medio', timestamp: Date.now() + 117 },
+  { id: 'DEP-5', sector: 'Deporte', titulo: 'Prevención de Lesiones (Data)', herramienta: 'Gemini (Advanced Data)', enunciado: 'Tienes un dataset (simulado) con la carga de minutos, distancia recorrida y quejas musculares subjetivas de la plantilla. Pide a la IA que cruce los datos para identificar qué jugadores están en "zona de riesgo" de lesión inminente y sugiera ajustes de carga.', objetivos: 'Reducir el tiempo de baja de los atletas mediante predicción.', metodologia: 'Análisis predictivo de lesiones y gestión de carga.', dificultad: 'Alto', timestamp: Date.now() + 116 },
+  { id: 'DEP-6', sector: 'Deporte', titulo: 'Gestión de Crisis en Prensa', herramienta: 'ChatGPT / Guardarrailes', enunciado: 'La estrella del equipo ha tenido un comportamiento antideportivo viral en redes sociales. Simula una rueda de prensa hostil donde tú eres el Director Deportivo. La IA actuará como periodistas agresivos; entrena tus respuestas para proteger la imagen del club sin mentir.', objetivos: 'Gestión de reputación y crisis mediática en el deporte.', metodologia: 'Roleplay de medios y comunicación corporativa.', dificultad: 'Alto', timestamp: Date.now() + 115 },
+
+  // --- SALUD ---
+  { id: 'SAL-1', sector: 'Salud', titulo: 'Resumen de Historia Clínica', herramienta: 'Gemini / NoteBookLM', enunciado: 'Tienes un paciente con un historial complejo y poco tiempo para revisarlo antes de la ronda. Usa la IA para generar un resumen ejecutivo que destaque: diagnósticos previos, medicación actual, alergias y el motivo del ingreso actual, omitiendo detalles irrelevantes.', objetivos: 'Agilizar la toma de decisiones clínicas y el cambio de turno.', metodologia: 'Extracción de entidades médicas y resumen estructurado.', dificultad: 'Bajo', timestamp: Date.now() + 110 },
+  { id: 'SAL-2', sector: 'Salud', titulo: 'Traductor Médico-Paciente', herramienta: 'ChatGPT / Gemini', enunciado: 'Debes explicar un procedimiento complejo (ej. cateterismo o inmunoterapia) a un paciente sin conocimientos médicos. Pide a la IA que "traduzca" el informe técnico a un lenguaje sencillo, empático y usando analogías cotidianas para reducir la ansiedad del paciente.', objetivos: 'Mejorar la comunicación y la adherencia al tratamiento.', metodologia: 'Adaptación de tono y simplificación de tecnicismos.', dificultad: 'Bajo', timestamp: Date.now() + 109 },
+  { id: 'SAL-3', sector: 'Salud', titulo: 'Verificador de Interacciones', herramienta: 'Perplexity / Gemini', enunciado: 'Un paciente polimedicado recibe una nueva prescripción. Introduce (de forma anónima) la lista de sus 5 medicamentos actuales junto con el nuevo fármaco y pide a la IA que busque posibles interacciones adversas o contraindicaciones en la literatura reciente.', objetivos: 'Prevención de errores de medicación y seguridad del paciente.', metodologia: 'Cruce de datos farmacológicos y revisión de seguridad.', dificultad: 'Medio', timestamp: Date.now() + 108 },
+  { id: 'SAL-4', sector: 'Salud', titulo: 'Búsqueda de Protocolos', herramienta: 'Perplexity', enunciado: 'Te enfrentas a un caso de una enfermedad rara o poco frecuente en tu unidad. Usa la IA para localizar rápidamente los protocolos de actuación más recientes y las guías clínicas internacionales actualizadas para esa patología específica.', objetivos: 'Soporte a la decisión clínica basada en evidencia.', metodologia: 'Búsqueda bibliográfica médica avanzada.', dificultad: 'Medio', timestamp: Date.now() + 107 },
+  { id: 'SAL-5', sector: 'Salud', titulo: 'Apoyo al Diagnóstico Diferencial', herramienta: 'Gemini (Medical Prompts)', enunciado: 'Introduce una lista de síntomas inespecíficos y datos de laboratorio (sin datos personales). Pide a la IA que actúe como un consultor senior y proponga una lista de 5 posibles diagnósticos diferenciales ordenados por probabilidad y gravedad, sugiriendo qué prueba descartaría cada uno.', objetivos: 'Ampliar el razonamiento clínico y evitar sesgos de cierre prematuro.', metodologia: 'Simulación clínica y razonamiento deductivo.', dificultad: 'Alto', timestamp: Date.now() + 106 },
+  { id: 'SAL-6', sector: 'Salud', titulo: 'Informe de Alta Automatizado', herramienta: 'NoteBookLM / Gemini', enunciado: 'Carga las notas de evolución diarias y los resultados de pruebas de un ingreso hospitalario largo. Pide a la IA que redacte un borrador del Informe de Alta Hospitalaria estructurado (Motivo, Curso Clínico, Plan al Alta) listo para revisión médica.', objetivos: 'Reducir la carga burocrática asistencial.', metodologia: 'Generación de documentación técnica y síntesis.', dificultad: 'Alto', timestamp: Date.now() + 105 },
+
   // --- DIRECCIÓN ---
   { id: 'DIR-1', sector: 'Dirección', titulo: 'Radar de Tendencias 2026', herramienta: 'Perplexity / Gemini', enunciado: 'La dirección necesita anticiparse al futuro. Tu misión es analizar informes de grandes consultoras y sintetizar los datos para identificar qué cambios tecnológicos o de mercado podrían amenazar el modelo de negocio actual en los próximos 2 años.', objetivos: 'Detectar oportunidades de inversión y riesgos futuros.', metodologia: 'Comparativa de informes y detección de señales de cambio.', dificultad: 'Alto', timestamp: Date.now() + 100 },
   { id: 'DIR-2', sector: 'Dirección', titulo: 'Expansión Internacional', herramienta: 'NoteBookLM / ChatGPT', enunciado: 'Planeamos abrir mercado en Asia y hay dudas sobre logística y leyes. Carga documentación sobre el mercado objetivo y regulaciones locales para simular escenarios: ¿qué problemas de aduanas o culturales podríamos enfrentar?', objetivos: 'Evaluar la viabilidad y riesgos de entrar en un nuevo país.', metodologia: 'Simulación de escenarios y análisis de barreras de entrada.', dificultad: 'Medio', timestamp: Date.now() + 99 },
@@ -111,12 +149,12 @@ export default function App() {
   });
 
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>(() => {
-    const saved = localStorage.getItem('app_ejercicios_v5');
+    const saved = localStorage.getItem('app_ejercicios_v6'); // Versión actualizada a v6
     return saved ? JSON.parse(saved) : INITIAL_DATA;
   });
 
   const [sectores, setSectores] = useState<string[]>(() => {
-    const saved = localStorage.getItem('app_sectores_v5');
+    const saved = localStorage.getItem('app_sectores_v6'); // Versión actualizada a v6
     if (saved) return JSON.parse(saved);
     const fromData = Array.from(new Set(INITIAL_DATA.map(e => e.sector)));
     return Array.from(new Set([...INITIAL_SECTORES, ...fromData]));
@@ -141,17 +179,32 @@ export default function App() {
   const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
   const [promptContextInput, setPromptContextInput] = useState('');
 
-  const [form, setForm] = useState<Omit<Ejercicio, 'id' | 'timestamp'>>({
-    sector: 'Común', titulo: '', herramienta: '', enunciado: '', objetivos: '', metodologia: '', dificultad: 'Medio'
+  const [form, setForm] = useState<Omit<Ejercicio, 'id' | 'timestamp' | 'isFavorite' | 'isCompleted'>>({
+    sector: 'Común', titulo: '', herramienta: '', enunciado: '', objetivos: '', metodologia: '', dificultad: 'Medio', notas: ''
   });
 
   useEffect(() => {
-    localStorage.setItem('app_ejercicios_v5', JSON.stringify(ejercicios));
+    localStorage.setItem('app_ejercicios_v6', JSON.stringify(ejercicios));
   }, [ejercicios]);
 
   useEffect(() => {
-    localStorage.setItem('app_sectores_v5', JSON.stringify(sectores));
+    localStorage.setItem('app_sectores_v6', JSON.stringify(sectores));
   }, [sectores]);
+
+  // Funciones para Favoritos y Completado
+  const toggleFavorite = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    setEjercicios(prev => prev.map(ex => 
+      ex.id === id ? { ...ex, isFavorite: !ex.isFavorite } : ex
+    ));
+  };
+
+  const toggleCompleted = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    setEjercicios(prev => prev.map(ex => 
+      ex.id === id ? { ...ex, isCompleted: !ex.isCompleted } : ex
+    ));
+  };
 
   const filteredEjercicios = useMemo(() => {
     return ejercicios
@@ -164,8 +217,15 @@ export default function App() {
         return matchSector && matchDificultad && matchText;
       })
       .sort((a, b) => {
+        // 1. Favoritos primero
+        if (a.isFavorite && !b.isFavorite) return -1;
+        if (!a.isFavorite && b.isFavorite) return 1;
+
+        // 2. Por dificultad
         const diff = DIFICULTAD_PESO[a.dificultad] - DIFICULTAD_PESO[b.dificultad];
         if (diff !== 0) return diff;
+
+        // 3. Por fecha
         return b.timestamp - a.timestamp;
       });
   }, [ejercicios, filtro, filtroDificultad, busqueda]);
@@ -207,13 +267,14 @@ export default function App() {
       setEjercicios(prev => [newEj, ...prev]);
     }
     setShowModal(false); setEditingId(null);
-    setForm({ sector: 'Común', titulo: '', herramienta: '', enunciado: '', objetivos: '', metodologia: '', dificultad: 'Medio' });
+    setForm({ sector: 'Común', titulo: '', herramienta: '', enunciado: '', objetivos: '', metodologia: '', dificultad: 'Medio', notas: '' });
   };
 
   const handleEdit = (ej: Ejercicio) => {
     setForm({ 
       sector: ej.sector, titulo: ej.titulo, herramienta: ej.herramienta, enunciado: ej.enunciado, 
-      objetivos: ej.objetivos, metodologia: ej.metodologia, dificultad: ej.dificultad || 'Medio'
+      objetivos: ej.objetivos, metodologia: ej.metodologia, dificultad: ej.dificultad || 'Medio',
+      notas: ej.notas || ''
     });
     setEditingId(ej.id); setShowModal(true);
   };
@@ -329,6 +390,10 @@ export default function App() {
       case 'Legal': return "Ejemplo: Soy Abogado en una startup y necesito revisar cláusulas de protección de datos en contratos...";
       case 'Educación': return "Ejemplo: Soy Profesor de Matemáticas de secundaria y mis alumnos tienen dificultades con el álgebra...";
       case 'Común': return "Ejemplo: Soy Project Manager y necesito resumir hilos de correos largos en puntos de acción...";
+      case 'Salud': return "Ejemplo: Soy Enfermera y necesito explicar los cuidados post-operatorios de forma sencilla a un paciente mayor...";
+      case 'Deporte': return "Ejemplo: Soy Entrenador de un equipo juvenil y necesito ejercicios para mejorar la cohesión del grupo...";
+      case 'Cocina': return "Ejemplo: Soy Jefe de Partida y necesito organizar el mise en place para un evento de 200 personas...";
+      case 'Creatividad': return "Ejemplo: Soy Ilustrador y tengo bloqueo creativo para diseñar un personaje de ciencia ficción...";
       default: return `Ejemplo: Soy profesional del sector ${form.sector} y necesito ayuda con...`;
     }
   };
@@ -405,7 +470,27 @@ export default function App() {
                         <span className="text-[9px] font-black text-red-700 bg-red-50 px-2.5 py-1 rounded-full border border-red-100 uppercase tracking-widest">{ej.sector}</span>
                         <span className={`text-[9px] font-black uppercase px-2.5 py-1 rounded-full border tracking-widest ${getDificultadColor(ej.dificultad)}`}>{ej.dificultad}</span>
                       </div>
-                      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex gap-2 items-center">
+                         {/* Toggle Favorite */}
+                         <button 
+                            onClick={(e) => toggleFavorite(e, ej.id)} 
+                            className={`p-2 rounded-lg transition-all active:scale-90 ${ej.isFavorite ? 'text-yellow-400 bg-yellow-50' : 'text-gray-300 hover:text-yellow-400 bg-gray-50'}`}
+                            title={ej.isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"}
+                          >
+                            <Star size={16} fill={ej.isFavorite ? "currentColor" : "none"} />
+                         </button>
+
+                         {/* Toggle Completed */}
+                         <button 
+                            onClick={(e) => toggleCompleted(e, ej.id)} 
+                            className={`p-2 rounded-lg transition-all active:scale-90 ${ej.isCompleted ? 'text-green-600 bg-green-50' : 'text-gray-300 hover:text-green-600 bg-gray-50'}`}
+                            title={ej.isCompleted ? "Marcar como pendiente" : "Marcar como completado"}
+                          >
+                            {ej.isCompleted ? <CheckCircle2 size={16} /> : <Check size={16} />}
+                         </button>
+
+                         <div className="w-px h-4 bg-gray-200 mx-1"></div>
+
                         <button onClick={(e) => { e.stopPropagation(); handleEdit(ej); }} className="p-2 text-gray-400 hover:text-gray-900 bg-gray-50 rounded-lg transition-colors"><Edit3 size={14} /></button>
                       </div>
                     </div>
@@ -419,7 +504,7 @@ export default function App() {
                         <div className="flex items-center gap-2 text-[9px] font-black text-gray-400 uppercase tracking-widest">
                            <BookOpen size={10} className="text-red-700" /> Caso Práctico
                         </div>
-                        <p className="text-[13px] text-gray-600 leading-relaxed italic line-clamp-6 md:line-clamp-none">
+                        <p className={`text-[13px] text-gray-600 leading-relaxed italic line-clamp-6 md:line-clamp-none ${ej.isCompleted ? 'line-through opacity-50' : ''}`}>
                           "{ej.enunciado}"
                         </p>
                       </div>
@@ -443,16 +528,33 @@ export default function App() {
                         <span className={`text-[8px] font-black uppercase px-3 py-1 rounded-full border tracking-widest text-center ${getDificultadColor(ej.dificultad)}`}>{ej.dificultad}</span>
                       </div>
                       <div className="flex flex-col flex-1 min-w-0">
-                        <h3 className="text-lg font-black text-gray-900 leading-tight mb-1 uppercase line-clamp-2 group-hover:text-red-700 transition-colors">
+                        <h3 className="text-lg font-black text-gray-900 leading-tight mb-1 uppercase line-clamp-2 group-hover:text-red-700 transition-colors flex items-center gap-2">
                           {ej.titulo}
+                          {ej.isFavorite && <Star size={12} className="text-yellow-400 fill-yellow-400" />}
                         </h3>
-                        <p className="text-[13px] text-gray-400 font-medium italic line-clamp-2">
+                        <p className={`text-[13px] text-gray-400 font-medium italic line-clamp-2 ${ej.isCompleted ? 'line-through' : ''}`}>
                           "{ej.enunciado}"
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4 ml-6 flex-shrink-0">
+                    <div className="flex items-center gap-3 ml-6 flex-shrink-0">
                       <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                         {/* Toggle Favorite */}
+                         <button 
+                            onClick={(e) => toggleFavorite(e, ej.id)} 
+                            className={`p-2 rounded-xl transition-all active:scale-90 ${ej.isFavorite ? 'text-yellow-400 bg-yellow-50' : 'text-gray-300 hover:text-yellow-400 bg-gray-50'}`}
+                          >
+                            <Star size={16} fill={ej.isFavorite ? "currentColor" : "none"} />
+                         </button>
+
+                         {/* Toggle Completed */}
+                         <button 
+                            onClick={(e) => toggleCompleted(e, ej.id)} 
+                            className={`p-2 rounded-xl transition-all active:scale-90 ${ej.isCompleted ? 'text-green-600 bg-green-50' : 'text-gray-300 hover:text-green-600 bg-gray-50'}`}
+                          >
+                            {ej.isCompleted ? <CheckCircle2 size={16} /> : <Check size={16} />}
+                         </button>
+
                         <button 
                           onClick={(e) => { e.stopPropagation(); handleEdit(ej); }} 
                           className="p-3 text-gray-400 hover:text-gray-900 bg-gray-50 rounded-xl transition-all"
@@ -600,13 +702,14 @@ export default function App() {
             <div className="p-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
               <div><h3 className="text-2xl font-black text-gray-900 uppercase tracking-tighter leading-none">{editingId ? 'Editar Reto' : 'Nuevo Reto IA'}</h3><p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-1">Sincronización Tligent</p></div>
               <div className="flex items-center gap-2">
-                <div 
+                <button 
                   onClick={handleOpenPromptGenerator} 
-                  className="w-8 h-8 rounded-full border border-red-700 flex items-center justify-center text-[10px] font-black text-red-700 hover:bg-red-700 hover:text-white transition-colors cursor-pointer mr-1"
-                  title="Generar Prompt de Solución"
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-700 hover:text-white transition-all mr-2 shadow-sm active:scale-95 group"
+                  title="Función que requiere acceso de profesor y tener IA activada"
                 >
-                  IA
-                </div>
+                  <Lightbulb size={14} className="group-hover:fill-current" />
+                  <span className="text-[9px] font-black uppercase tracking-widest hidden sm:inline">Solución Docente</span>
+                </button>
                 {editingId && (
                   <button onClick={() => handleDelete(editingId)} className="p-2.5 text-red-700 hover:bg-red-50 rounded-full transition-all" title="Eliminar Reto">
                     <Trash2 size={22} />
@@ -615,7 +718,7 @@ export default function App() {
                 <button onClick={() => setShowModal(false)} className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors"><X size={24} /></button>
               </div>
             </div>
-            <div className="p-8 overflow-y-auto space-y-6 custom-scrollbar flex-1">
+            <div className="px-8 pb-8 pt-4 overflow-y-auto space-y-6 custom-scrollbar flex-1">
               <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Título de la Actividad</label><div className="relative flex items-center"><input type="text" value={form.titulo} onChange={e => setForm({...form, titulo: e.target.value})} placeholder="Título..." className="w-full bg-gray-50 border-none rounded-2xl p-4 pr-14 text-xs font-black outline-none focus:ring-2 focus:ring-red-700 uppercase" /><button onClick={handleGenerateAI} disabled={isGenerating || !form.titulo.trim()} className="absolute right-2 p-2.5 bg-gray-900 text-white rounded-xl shadow-md">{isGenerating ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} className="text-red-500 fill-red-500" />}</button></div></div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
@@ -625,11 +728,25 @@ export default function App() {
                 <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Dificultad</label><select value={form.dificultad} onChange={e => setForm({...form, dificultad: e.target.value as Dificultad})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-bold appearance-none outline-none focus:ring-2 focus:ring-red-700"><option value="Bajo">Bajo</option><option value="Medio">Medio</option><option value="Alto">Alto</option></select></div>
                 <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">IA Sugerida</label><input type="text" value={form.herramienta} onChange={e => setForm({...form, herramienta: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-bold outline-none focus:ring-2 focus:ring-red-700" /></div>
               </div>
-              <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Enunciado</label><textarea value={form.enunciado} onChange={e => setForm({...form, enunciado: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-medium min-h-[120px] outline-none focus:ring-2 focus:ring-red-700" /></div>
+              <div className="space-y-1.5"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Enunciado</label><textarea value={form.enunciado} onChange={e => setForm({...form, enunciado: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-xs font-medium min-h-[80px] outline-none focus:ring-2 focus:ring-red-700" /></div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-1.5 md:col-span-1"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">KPIs / Metas</label><textarea value={form.objetivos} onChange={e => setForm({...form, objetivos: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-[10px] min-h-[120px] outline-none" /></div>
-                <div className="space-y-1.5 md:col-span-2"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Ideas para la Solución</label><textarea value={form.metodologia} onChange={e => setForm({...form, metodologia: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-[10px] min-h-[120px] outline-none" /></div>
+                <div className="space-y-1.5 md:col-span-1"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">KPIs / Metas</label><textarea value={form.objetivos} onChange={e => setForm({...form, objetivos: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-[10px] min-h-[60px] outline-none" /></div>
+                <div className="space-y-1.5 md:col-span-2"><label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2">Ideas para la Solución</label><textarea value={form.metodologia} onChange={e => setForm({...form, metodologia: e.target.value})} className="w-full bg-gray-50 border-none rounded-2xl p-4 text-[10px] min-h-[60px] outline-none" /></div>
               </div>
+
+              {/* CAMPO DE NOTAS PERSONALES */}
+              <div className="space-y-1.5 mt-4">
+                <label className="text-[9px] font-black uppercase tracking-widest text-gray-400 ml-2 flex items-center gap-2">
+                   <PenTool size={12} className="text-red-700" /> Notas Personales / Bitácora
+                </label>
+                <textarea 
+                  value={form.notas} 
+                  onChange={e => setForm({...form, notas: e.target.value})} 
+                  placeholder="Registra aquí tus prompts, resultados obtenidos o con quién realizaste este reto..." 
+                  className="w-full bg-gray-50 border-2 border-dashed border-gray-200 rounded-2xl p-4 text-xs font-mono min-h-[100px] outline-none focus:border-red-700 transition-colors"
+                />
+              </div>
+
             </div>
             <div className="p-8 border-t bg-gray-50/20 flex gap-4">
               <button onClick={() => setShowModal(false)} className="flex-1 bg-white border py-4 rounded-2xl font-black text-xs uppercase">Cancelar</button>

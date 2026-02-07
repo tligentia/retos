@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { X, HelpCircle, ShieldCheck, Cpu, Database, ChevronRight, Menu, Layout, PenTool, Layers, BookOpen, Target, ArrowRight, Sparkles, Search, Filter, Trash2, Plus, Edit3 } from 'lucide-react';
+import { X, HelpCircle, ShieldCheck, Cpu, Database, ChevronRight, Menu, Layout, PenTool, Layers, BookOpen, Target, ArrowRight, Sparkles, Search, Filter, Trash2, Plus, Edit3, Star, CheckCircle2 } from 'lucide-react';
 
 interface ManualProps {
   isOpen: boolean;
@@ -185,12 +185,33 @@ export const Manual: React.FC<ManualProps> = ({ isOpen, onClose }) => {
                 <h2 className="text-4xl font-black text-gray-900 tracking-tighter leading-none">Anatomía y<br/>Mantenimiento</h2>
               </div>
               <p className="text-gray-600 leading-relaxed text-sm">
-                Las tarjetas ahora son más limpias, centradas exclusivamente en el <strong>Caso Práctico</strong>. 
+                Las tarjetas ahora son más limpias e interactivas.
               </p>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                 <div className="bg-white border border-gray-200 rounded-3xl p-6 flex flex-col gap-2 shadow-sm">
+                    <div className="flex items-center gap-3 text-yellow-500">
+                       <Star size={18} fill="currentColor" />
+                       <h4 className="font-black text-xs uppercase text-gray-900">Favoritos</h4>
+                    </div>
+                    <p className="text-xs text-gray-500">
+                      Marca los retos más importantes con la estrella. Estos aparecerán automáticamente al principio de la lista para tenerlos siempre a mano.
+                    </p>
+                 </div>
+                 <div className="bg-white border border-gray-200 rounded-3xl p-6 flex flex-col gap-2 shadow-sm">
+                    <div className="flex items-center gap-3 text-green-600">
+                       <CheckCircle2 size={18} />
+                       <h4 className="font-black text-xs uppercase text-gray-900">Completado</h4>
+                    </div>
+                    <p className="text-xs text-gray-500">
+                      Usa el check para marcar los retos terminados. El texto se tachará visualmente para que puedas seguir tu progreso fácilmente.
+                    </p>
+                 </div>
+              </div>
+
               <div className="space-y-4">
                  <div className="bg-white border border-gray-200 rounded-3xl p-6 flex flex-col gap-4 shadow-sm">
                     <div className="flex items-center gap-3">
-                       {/* Fix: Added missing Edit3 import to prevent compilation error */}
                        <Edit3 size={18} className="text-red-700" />
                        <h4 className="font-black text-xs uppercase text-gray-900">Edición Segura</h4>
                     </div>
