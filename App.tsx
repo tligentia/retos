@@ -43,7 +43,7 @@ interface Ejercicio {
   notas?: string; // Nuevo campo para notas personales
 }
 
-const INITIAL_SECTORES = ['Todos', 'Común', 'Dirección', 'Marketing', 'Educación', 'Legal', 'Gestión', 'Salud', 'Deporte', 'Cocina', 'Creatividad'];
+const INITIAL_SECTORES = ['Todos', 'Común', 'Dirección', 'Marketing', 'Educación', 'Legal', 'Gestión', 'Salud', 'Deporte', 'Cocina', 'Creatividad', 'Inmobiliario', 'Inversiones'];
 
 const DIFICULTAD_PESO: Record<Dificultad, number> = {
   'Bajo': 1,
@@ -53,6 +53,22 @@ const DIFICULTAD_PESO: Record<Dificultad, number> = {
 
 // --- BASE DE DATOS MAESTRA REVISADA ---
 const INITIAL_DATA: Ejercicio[] = [
+  // --- INMOBILIARIO (NUEVO) ---
+  { id: 'INM-1', sector: 'Inmobiliario', titulo: 'Radar de Oportunidades', herramienta: 'Perplexity / Gemini', enunciado: 'Configura una rutina de búsqueda diaria que localice propiedades en un código postal específico. El objetivo es identificar automáticamente aquellas que han bajado de precio más de un 10% en las últimas 24 horas o cuyo precio/m² está un 15% por debajo de la media de la zona, filtrando "falsos positivos" (ej. garajes mal categorizados).', objetivos: 'Automatizar la captación de chollos inmobiliarios.', metodologia: 'Búsqueda avanzada y filtrado de datos en tiempo real.', dificultad: 'Alto', timestamp: Date.now() + 160 },
+  { id: 'INM-2', sector: 'Inmobiliario', titulo: 'Home Staging Virtual', herramienta: 'Midjourney / Gemini', enunciado: 'Tienes fotos de un piso antiguo y vacío que cuesta vender. Utiliza la IA para generar imágenes fotorrealistas de cómo quedaría esa misma habitación reformada y amueblada con un estilo "Nórdico Minimalista" para atraer a parejas jóvenes.', objetivos: 'Aumentar el valor percibido de la propiedad sin coste de reforma.', metodologia: 'Inpainting y generación de interiores con IA.', dificultad: 'Bajo', timestamp: Date.now() + 159 },
+  { id: 'INM-3', sector: 'Inmobiliario', titulo: 'Análisis de Barrio 360º', herramienta: 'Perplexity / Gemini', enunciado: 'Un cliente inversor duda entre dos zonas. Genera un informe comparativo exhaustivo sobre dos barrios concretos: evolución del crimen, calidad de los colegios, planes urbanísticos futuros del ayuntamiento y rentabilidad media del alquiler en el último año.', objetivos: 'Asesoramiento basado en datos macro y micro.', metodologia: 'Investigación de mercado y análisis predictivo.', dificultad: 'Medio', timestamp: Date.now() + 158 },
+  { id: 'INM-4', sector: 'Inmobiliario', titulo: 'Redactor de Anuncios SEO', herramienta: 'ChatGPT / Gemini', enunciado: 'Escribe la descripción para un portal inmobiliario de un piso interior y oscuro. La IA debe redactar un texto atractivo que resalte la "tranquilidad absoluta" y el "silencio", optimizado con palabras clave para que aparezca en las primeras posiciones de búsqueda.', objetivos: 'Mejorar el click-through rate (CTR) de los anuncios.', metodologia: 'Copywriting inmobiliario y optimización SEO.', dificultad: 'Bajo', timestamp: Date.now() + 157 },
+  { id: 'INM-5', sector: 'Inmobiliario', titulo: 'Filtro Legal de Contratos', herramienta: 'NoteBookLM', enunciado: 'Sube un borrador de contrato de arras penitenciales. Pide a la IA que verifique si las cláusulas de plazos y penalizaciones están equilibradas o si existe algún riesgo oculto para la parte compradora según la Ley de Arrendamientos Urbanos vigente.', objetivos: 'Prevención de riesgos legales en la compraventa.', metodologia: 'Análisis jurídico documental.', dificultad: 'Alto', timestamp: Date.now() + 156 },
+  { id: 'INM-6', sector: 'Inmobiliario', titulo: 'Calculadora de Reformas', herramienta: 'Gemini', enunciado: 'A partir de una descripción de los metros cuadrados y el estado actual (ej. "cocina a demoler, baño origen 1980"), pide a la IA que estime un presupuesto desglosado de reforma integral (materiales + mano de obra) con precios de mercado actuales para negociar el precio final.', objetivos: 'Estimación rápida de costes para negociación.', metodologia: 'Cálculo de costes y presupuestación.', dificultad: 'Medio', timestamp: Date.now() + 155 },
+
+  // --- INVERSIONES (NUEVO) ---
+  { id: 'INV-1', sector: 'Inversiones', titulo: 'Resumen de Earnings Call', herramienta: 'NoteBookLM', enunciado: 'Sube la transcripción (PDF) de la última presentación de resultados trimestrales de una empresa tecnológica. Pide a la IA que extraiga los 3 puntos clave sobre su "Guidance" (previsión futura) y analice el tono de los directivos (confianza vs preocupación) durante la ronda de preguntas y respuestas.', objetivos: 'Análisis fundamental cualitativo rápido.', metodologia: 'Procesamiento de lenguaje natural y análisis de sentimiento.', dificultad: 'Medio', timestamp: Date.now() + 150 },
+  { id: 'INV-2', sector: 'Inversiones', titulo: 'Rebalanceo de Cartera', herramienta: 'Gemini / Excel', enunciado: 'Tienes una cartera modelo (60% RV / 40% RF) que se ha desajustado. Introduce los valores actuales y pide a la IA que calcule exactamente cuántas acciones comprar o vender de cada activo para volver al porcentaje objetivo, minimizando las comisiones e impacto fiscal.', objetivos: 'Mantenimiento disciplinado de la estrategia de inversión.', metodologia: 'Matemática financiera y gestión de carteras.', dificultad: 'Alto', timestamp: Date.now() + 149 },
+  { id: 'INV-3', sector: 'Inversiones', titulo: 'Due Diligence de Startup', herramienta: 'Perplexity / Gemini', enunciado: 'Estás analizando invertir en una startup de "Clean Energy". Realiza una investigación profunda sobre sus competidores directos, el tamaño real del mercado (TAM/SAM/SOM) y busca noticias sobre posibles cambios regulatorios que puedan matar su modelo de negocio.', objetivos: 'Validación de hipótesis de inversión de riesgo.', metodologia: 'Investigación de mercado y análisis de competencia.', dificultad: 'Alto', timestamp: Date.now() + 148 },
+  { id: 'INV-4', sector: 'Inversiones', titulo: 'Explicación de Cripto', herramienta: 'ChatGPT', enunciado: 'Tienes que explicarle a un cliente conservador de 60 años qué es "Ethereum" y por qué es diferente a "Bitcoin", sin usar tecnicismos complejos (como "smart contracts" o "blockchain") y utilizando analogías del sistema financiero tradicional.', objetivos: 'Educación financiera y comunicación efectiva.', metodologia: 'Simplificación de conceptos técnicos.', dificultad: 'Bajo', timestamp: Date.now() + 147 },
+  { id: 'INV-5', sector: 'Inversiones', titulo: 'Buscador de Dividendos', herramienta: 'Gemini / Perplexity', enunciado: 'Localiza 5 empresas del sector "Consumo Defensivo" que hayan incrementado su dividendo ininterrumpidamente durante los últimos 25 años (Dividend Aristocrats) y cuyo Payout Ratio actual sea inferior al 60%.', objetivos: 'Screening de acciones para estrategias de rentas.', metodologia: 'Filtrado de activos bursátiles (Stock Screening).', dificultad: 'Medio', timestamp: Date.now() + 146 },
+  { id: 'INV-6', sector: 'Inversiones', titulo: 'Simulador de Crisis', herramienta: 'ChatGPT', enunciado: 'Describe tu cartera actual de inversiones. Pide a la IA que simule cómo se comportaría (drawdown estimado) ante tres escenarios: una subida de tipos de interés del 2%, una recesión global severa o un conflicto geopolítico que dispare el precio del petróleo.', objetivos: 'Test de estrés y gestión de riesgos.', metodologia: 'Simulación de escenarios económicos.', dificultad: 'Medio', timestamp: Date.now() + 145 },
+
   // --- CREATIVIDAD (NUEVO) ---
   { id: 'CRE-1', sector: 'Creatividad', titulo: 'Desbloqueo Artístico', herramienta: 'Midjourney / Gemini', enunciado: 'Estás frente a un lienzo en blanco. Pide a la IA que actúe como una musa surrealista y genere 3 conceptos de dibujo detallados que combinen dos elementos cotidianos opuestos (ej. "tecnología" y "naturaleza orgánica") con un estilo artístico específico.', objetivos: 'Superar el bloqueo creativo y explorar nuevas estéticas.', metodologia: 'Técnicas de ideación lateral y fusión de conceptos.', dificultad: 'Bajo', timestamp: Date.now() + 140 },
   { id: 'CRE-2', sector: 'Creatividad', titulo: 'Coloreables Educativos', herramienta: 'Midjourney / Gemini', enunciado: 'Quieres enseñar a niños sobre un tema complejo (ej. "Energía Solar" o "El Ciclo del Agua") mediante el juego. Pide a la IA que genere prompts para crear láminas de dibujo en blanco y negro (outline style), con trazos simples y claros, listas para imprimir y colorear.', objetivos: 'Gamificación del aprendizaje y creación de recursos didácticos.', metodologia: 'Generación de imagen (Text-to-Image) y pedagogía visual.', dificultad: 'Bajo', timestamp: Date.now() + 139 },
@@ -221,11 +237,19 @@ export default function App() {
         if (a.isFavorite && !b.isFavorite) return -1;
         if (!a.isFavorite && b.isFavorite) return 1;
 
-        // 2. Por dificultad
+        // 2. Prioridad Sector Común (Solo si estamos viendo Todos)
+        if (filtro === 'Todos') {
+            const isCommonA = a.sector === 'Común';
+            const isCommonB = b.sector === 'Común';
+            if (isCommonA && !isCommonB) return -1;
+            if (!isCommonA && isCommonB) return 1;
+        }
+
+        // 3. Por dificultad
         const diff = DIFICULTAD_PESO[a.dificultad] - DIFICULTAD_PESO[b.dificultad];
         if (diff !== 0) return diff;
 
-        // 3. Por fecha
+        // 4. Por fecha
         return b.timestamp - a.timestamp;
       });
   }, [ejercicios, filtro, filtroDificultad, busqueda]);
@@ -394,6 +418,8 @@ export default function App() {
       case 'Deporte': return "Ejemplo: Soy Entrenador de un equipo juvenil y necesito ejercicios para mejorar la cohesión del grupo...";
       case 'Cocina': return "Ejemplo: Soy Jefe de Partida y necesito organizar el mise en place para un evento de 200 personas...";
       case 'Creatividad': return "Ejemplo: Soy Ilustrador y tengo bloqueo creativo para diseñar un personaje de ciencia ficción...";
+      case 'Inmobiliario': return "Ejemplo: Soy Agente Inmobiliario y necesito redactar un anuncio atractivo para un piso...";
+      case 'Inversiones': return "Ejemplo: Soy Inversor particular y necesito analizar los resultados de una empresa...";
       default: return `Ejemplo: Soy profesional del sector ${form.sector} y necesito ayuda con...`;
     }
   };
